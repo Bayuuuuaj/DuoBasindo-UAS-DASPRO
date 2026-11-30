@@ -23,16 +23,16 @@
 ## 3. Color Palette & Purpose
 | Token | Hex | Rasio Kontras | Tujuan Desain |
 | :--- | :--- | :--- | :--- |
-| `BG_DARK` | `#0B0F19` | Dasar kanvas | Menghindari kelelahan mata (*dark mode for readability*) |
-| `BG_CARD` | `#1E293B` | Latar kartu modul | Memisahkan blok materi dari latar belakang utama |
-| `BG_CARD_LIGHT` | `#334155` | Hover & kontrol aktif | Memberikan umpan balik visual saat tombol diarahkan kursor |
-| `ACCENT_GREEN` | `#10B981` | 6.8:1 terhadap gelap | Aksen primer Duolingo (kelulusan stage, tombol aksi utama) |
-| `ACCENT_GOLD` | `#F59E0B` | 5.2:1 terhadap gelap | Indikator reward koin dan piala peringkat |
-| `ACCENT_FLAME` | `#FF6B00` | 4.8:1 terhadap gelap | Indikator streak konsistensi belajar harian |
-| `ACCENT_BLUE` | `#38BDF8` | 7.1:1 terhadap gelap | Indikator experience point (XP) dan tombol navigasi |
-| `ACCENT_RED` | `#EF4444` | 4.6:1 terhadap gelap | Indikator nyawa tersisa dan peringatan kesalahan |
-| `TEXT_MAIN` | `#F8FAFC` | 13.5:1 terhadap gelap | Teks konten utama (memenuhi WCAG AAA) |
-| `TEXT_MUTED` | `#94A3B8` | 4.9:1 terhadap gelap | Teks petunjuk dan sub-judul sekunder (memenuhi WCAG AA) |
+| `BG_DARK` | `#131F24` | Dasar kanvas | Menghindari kelelahan mata (*dark mode for readability*, palet resmi Duolingo) |
+| `BG_CARD` | `#1A2F36` | Latar kartu modul | Memisahkan blok materi dari latar belakang utama |
+| `BG_CARD_LIGHT` | `#233540` | Hover & kontrol aktif | Memberikan umpan balik visual saat tombol diarahkan kursor |
+| `ACCENT_GREEN` | `#58CC02` | 7.5:1 terhadap gelap | Aksen primer Duolingo Feather Green (kelulusan stage, tombol aksi utama) |
+| `ACCENT_GOLD` | `#FFC800` | 10.8:1 terhadap gelap | Indikator reward koin dan piala peringkat (Crown Gold) |
+| `ACCENT_FLAME` | `#FF9600` | 7.9:1 terhadap gelap | Indikator streak konsistensi belajar harian (Fire Orange) |
+| `ACCENT_BLUE` | `#1CB0F6` | 6.8:1 terhadap gelap | Indikator experience point (XP) dan tombol navigasi (Sky Blue) |
+| `ACCENT_RED` | `#FF4B4B` | 4.8:1 terhadap gelap | Indikator nyawa tersisa dan peringatan kesalahan (Coral Red) |
+| `TEXT_MAIN` | `#FFFFFF` | 16.5:1 terhadap gelap | Teks konten utama (memenuhi WCAG AAA) |
+| `TEXT_MUTED` | `#7F9EA9` | 5.6:1 terhadap gelap | Teks petunjuk dan sub-judul sekunder (memenuhi WCAG AA) |
 
 ---
 

@@ -313,23 +313,23 @@ LEVELS = [
     {
         'id': 1,
         'title': 'Level 1: Alfabet BISINDO',
-        'subtitle': 'Mengenal abjad A–Z lewat isyarat 1 & 2 tangan',
-        'desc': 'Pemain mengenal huruf lewat gerakan dua tangan. Stage 1 sampai 5 memperkenalkan huruf A–E, F–J, K–O, P–T, dan U–Z. Stage 6 melatih tebak huruf dari video, stage 7 mencocokkan huruf dengan isyaratnya, stage 8 melatih mengeja nama pendek, stage 9 mengulas seluruh huruf, dan stage 10 adalah ujian mengeja nama sendiri.',
+        'subtitle': 'Mengenal abjad A-Z lewat isyarat 1 & 2 tangan',
+        'desc': 'Pemain mengenal huruf lewat gerakan dua tangan. Stage 1 sampai 5 memperkenalkan huruf A-E, F-J, K-O, P-T, dan U-Z. Stage 6 melatih tebak huruf dari video, stage 7 mencocokkan huruf dengan isyaratnya, stage 8 melatih mengeja nama pendek, stage 9 mengulas seluruh huruf, dan stage 10 adalah ujian mengeja nama sendiri.',
         'reward_xp': 100,
         'reward_coins': 40,
         'icon': '🔤',
-        'color': '#10B981', # Emerald
+        'color': '#58CC02', # Duolingo Feather Green
         'stages_count': 10
     },
     {
         'id': 2,
         'title': 'Level 2: Angka dan Bilangan',
-        'subtitle': 'Belajar angka 1–100, jumlah benda, usia, dan harga',
-        'desc': 'Stage 1 sampai 4 mengajarkan angka 1–10, 11–20, puluhan, dan ratusan. Stage 5 dan 6 melatih menebak angka dan menyebutkan jumlah benda, stage 7 membahas usia dan nomor telepon, stage 8 membahas uang dan harga, stage 9 mengulas seluruh materi, dan stage 10 adalah ujian berhitung dengan isyarat.',
+        'subtitle': 'Belajar angka 1-100, jumlah benda, usia, dan harga',
+        'desc': 'Stage 1 sampai 4 mengajarkan angka 1-10, 11-20, puluhan, dan ratusan. Stage 5 dan 6 melatih menebak angka dan menyebutkan jumlah benda, stage 7 membahas usia dan nomor telepon, stage 8 membahas uang dan harga, stage 9 mengulas seluruh materi, dan stage 10 adalah ujian berhitung dengan isyarat.',
         'reward_xp': 110,
         'reward_coins': 45,
         'icon': '🔢',
-        'color': '#06B6D4', # Cyan
+        'color': '#1CB0F6', # Duolingo Sky Blue
         'stages_count': 10
     },
     {
@@ -340,7 +340,7 @@ LEVELS = [
         'reward_xp': 120,
         'reward_coins': 50,
         'icon': '🤝',
-        'color': '#3B82F6', # Blue
+        'color': '#FF9600', # Duolingo Fire Orange
         'stages_count': 10
     },
     {
@@ -351,7 +351,7 @@ LEVELS = [
         'reward_xp': 130,
         'reward_coins': 55,
         'icon': '👨‍👩‍👧‍👦',
-        'color': '#8B5CF6', # Purple
+        'color': '#CE82FF', # Duolingo Royal Purple
         'stages_count': 10
     },
     {
@@ -362,7 +362,7 @@ LEVELS = [
         'reward_xp': 140,
         'reward_coins': 60,
         'icon': '🏃',
-        'color': '#EC4899', # Pink
+        'color': '#FFC800', # Duolingo Crown Gold
         'stages_count': 10
     },
     {
@@ -373,7 +373,7 @@ LEVELS = [
         'reward_xp': 150,
         'reward_coins': 65,
         'icon': '🍲',
-        'color': '#F59E0B', # Amber
+        'color': '#FF4B4B', # Duolingo Coral Red
         'stages_count': 10
     },
     {
@@ -384,7 +384,7 @@ LEVELS = [
         'reward_xp': 160,
         'reward_coins': 70,
         'icon': '⏰',
-        'color': '#14B8A6', # Teal
+        'color': '#00CD9C', # Duolingo Turquoise
         'stages_count': 10
     },
     {
@@ -395,7 +395,7 @@ LEVELS = [
         'reward_xp': 170,
         'reward_coins': 75,
         'icon': '🚗',
-        'color': '#6366F1', # Indigo
+        'color': '#2B70C9', # Duolingo Sapphire Blue
         'stages_count': 10
     },
     {
@@ -406,7 +406,7 @@ LEVELS = [
         'reward_xp': 180,
         'reward_coins': 80,
         'icon': '🎭',
-        'color': '#D946EF', # Fuchsia
+        'color': '#FF86D0', # Duolingo Flamingo Pink
         'stages_count': 10
     },
     {
@@ -417,7 +417,7 @@ LEVELS = [
         'reward_xp': 250,
         'reward_coins': 120,
         'icon': '🎓',
-        'color': '#EF4444', # Rose
+        'color': '#58CC02', # Grand Master Green
         'stages_count': 10
     }
 ]
