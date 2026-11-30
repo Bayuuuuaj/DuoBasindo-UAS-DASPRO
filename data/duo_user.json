@@ -1,0 +1,41 @@
+{
+  "username": "Siswa DASPRO",
+  "xp": 160,
+  "coins": 225,
+  "streak": 1,
+  "lives": 2,
+  "last_active": "2026-11-25",
+  "current_level": 2,
+  "completed_levels": [
+    1
+  ],
+  "inventory": {
+    "hint": 3,
+    "time_extender": 1,
+    "double_coin": 0,
+    "streak_freeze": 0,
+    "extra_life": 1
+  },
+  "claimed_achievements": [
+    "first_sign",
+    "streak_3",
+    "coin_hunter",
+    "camera_master"
+  ],
+  "stats": {
+    "total_signs_passed": 4,
+    "total_levels_completed": 1,
+    "items_bought": 1,
+    "flashcards_viewed": 0,
+    "lessons_completed": 0,
+    "perfect_lessons": 0,
+    "stages_completed": 0,
+    "camera_tests_passed": 4
+  },
+  "unlocked_letters": [
+    "I",
+    "U"
+  ],
+  "completed_lessons": [],
+  "completed_stages": []
+}

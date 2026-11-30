@@ -1,1 +1,17 @@
-bisindo-classifier/
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment
+.env
+.venv
+env/
+venv/
+bisindo_env/
+
+# Editor configs
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,51 @@
+[
+  {
+    "name": "Krisna Santosa",
+    "xp": 850,
+    "streak": 7,
+    "avatar": "🧑‍💻",
+    "rank": 1
+  },
+  {
+    "name": "Budi Pratama",
+    "xp": 720,
+    "streak": 5,
+    "avatar": "👦",
+    "rank": 2
+  },
+  {
+    "name": "Siti Rahmawati",
+    "xp": 640,
+    "streak": 4,
+    "avatar": "👧",
+    "rank": 3
+  },
+  {
+    "name": "Ahmad Fauzi",
+    "xp": 490,
+    "streak": 3,
+    "avatar": "👨",
+    "rank": 4
+  },
+  {
+    "name": "Dewi Lestari",
+    "xp": 380,
+    "streak": 2,
+    "avatar": "👩",
+    "rank": 5
+  },
+  {
+    "name": "Rian Hidayat",
+    "xp": 290,
+    "streak": 1,
+    "avatar": "🧑",
+    "rank": 6
+  },
+  {
+    "name": "Maya Anggraini",
+    "xp": 210,
+    "streak": 2,
+    "avatar": "👱‍♀️",
+    "rank": 7
+  }
+]

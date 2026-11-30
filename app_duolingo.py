@@ -1,0 +1,1514 @@
+"""
+=============================================================================
+  DUOBISINDO - PLATFORM BELAJAR BAHASA ISYARAT INDONESIA GAMIFIKASI
+  (Pure Python Desktop Application - 100% Standard Library Python)
+  Kurikulum Master: 10 Level x 10 Stage + Simulator Rekonstruksi Isyarat
+  Bebas dari Library AI/Computer Vision - Khusus UAS Pemrograman Dasar (DASPRO)
+=============================================================================
+"""
+
+import os
+import sys
+import time
+import math
+import random
+import threading
+import tkinter as tk
+from tkinter import ttk, messagebox, simpledialog
+
+try:
+    import winsound
+    HAS_SOUND = True
+except ImportError:
+    HAS_SOUND = False
+
+import duo_data
+from duo_data import ALL_LETTERS, POSE_RULES, VOCAB_DATA, LEVELS, STAGES, SHOP_ITEMS, ACHIEVEMENTS
+
+# Palet Warna Modern Night Duolingo
+BG_DARK = "#0B0F19"       # Deep background
+BG_CARD = "#1E293B"       # Slate card
+BG_CARD_LIGHT = "#334155" # Lighter card
+BORDER_COL = "#475569"    # Borders
+ACCENT_GREEN = "#10B981"  # Emerald / Duolingo Green
+ACCENT_GOLD = "#F59E0B"   # Coin Gold
+ACCENT_FLAME = "#FF6B00"  # Streak Flame
+ACCENT_BLUE = "#38BDF8"   # Sky Blue / XP
+ACCENT_PURPLE = "#8B5CF6" # Royal Purple
+ACCENT_RED = "#EF4444"    # Red / Hearts
+TEXT_MAIN = "#F8FAFC"     # White
+TEXT_MUTED = "#94A3B8"    # Gray text
+
+def play_sound(sound_type="correct"):
+    if not HAS_SOUND:
+        return
+    def _run():
+        try:
+            if sound_type == "correct":
+                winsound.Beep(1046, 90)  # C6
+                winsound.Beep(1318, 140) # E6
+            elif sound_type == "victory":
+                winsound.Beep(523, 80)
+                winsound.Beep(659, 80)
+                winsound.Beep(784, 110)
+                winsound.Beep(1046, 220)
+            elif sound_type == "buy":
+                winsound.Beep(880, 130)
+            elif sound_type == "wrong":
+                winsound.Beep(330, 200)
+        except Exception:
+            pass
+    threading.Thread(target=_run, daemon=True).start()
+
+# -----------------------------------------------------------------------------
+# ENGINE GRAFIS VEKTOR 2D: SIMULATOR ISYARAT TANGAN (TKINTER CANVAS)
+# -----------------------------------------------------------------------------
+class HandCanvasRenderer:
+    """Menggambar anatomi tangan geometris 2D murni menggunakan Tkinter Canvas."""
+    @staticmethod
+    def draw_single_hand(cv, cx, cy, is_left, index_state, thumb_state, others_state, col_wrist="#475569", col_joint="#38BDF8", col_bone="#94A3B8"):
+        dx = -1 if is_left else 1
+
+        # Pergelangan Tangan (Wrist)
+        cv.create_rectangle(cx - 30, cy + 85, cx + 30, cy + 130, fill="#1E293B", outline=col_wrist, width=2)
+        cv.create_text(cx, cy + 108, text="Tangan Kiri" if is_left else "Tangan Kanan", fill="#64748B", font=("Helvetica", 8, "bold"))
+
+        # Telapak Tangan (Palm)
+        palm_pts = [cx - 36, cy + 85, cx + 36, cy + 85, cx + 42, cy + 20, cx - 42, cy + 20]
+        cv.create_polygon(palm_pts, fill="#1E293B", outline=col_wrist, width=2)
+
+        # 1. IBU JARI (THUMB)
+        t_base_x = cx + (38 * dx)
+        t_base_y = cy + 60
+        if thumb_state == 'terbuka':
+            t_mid_x = t_base_x + (30 * dx)
+            t_mid_y = t_base_y - 20
+            t_tip_x = t_mid_x + (25 * dx)
+            t_tip_y = t_mid_y - 30
+        elif thumb_state == 'melengkung':
+            t_mid_x = t_base_x + (20 * dx)
+            t_mid_y = t_base_y - 25
+            t_tip_x = cx + (15 * dx)
+            t_tip_y = t_mid_y - 20
+        else: # tekuk
+            t_mid_x = cx + (10 * dx)
+            t_mid_y = t_base_y - 15
+            t_tip_x = cx + (5 * dx)
+            t_tip_y = t_base_y - 30
+
+        cv.create_line(t_base_x, t_base_y, t_mid_x, t_mid_y, t_tip_x, t_tip_y, fill=col_bone, width=6, capstyle="round", joinstyle="round")
+        cv.create_oval(t_tip_x-5, t_tip_y-5, t_tip_x+5, t_tip_y+5, fill=col_joint, outline="#FFFFFF")
+
+        # 2. JARI TELUNJUK (INDEX FINGER)
+        i_base_x = cx + (20 * dx)
+        i_base_y = cy + 20
+        if index_state == 'lurus':
+            i_mid_x = i_base_x + (5 * dx)
+            i_mid_y = i_base_y - 45
+            i_tip_x = i_mid_x
+            i_tip_y = i_mid_y - 45
+        elif index_state == 'melengkung':
+            i_mid_x = i_base_x + (18 * dx)
+            i_mid_y = i_base_y - 35
+            i_tip_x = i_base_x - (5 * dx)
+            i_tip_y = i_mid_y - 25
+        elif index_state == 'mendatar':
+            i_mid_x = i_base_x - (35 * dx)
+            i_mid_y = i_base_y - 15
+            i_tip_x = i_mid_x - (35 * dx)
+            i_tip_y = i_mid_y
+        else: # tekuk
+            i_mid_x = i_base_x + (4 * dx)
+            i_mid_y = i_base_y - 18
+            i_tip_x = i_base_x
+            i_tip_y = i_base_y + 10
+
+        cv.create_line(i_base_x, i_base_y, i_mid_x, i_mid_y, i_tip_x, i_tip_y, fill=col_bone, width=6, capstyle="round", joinstyle="round")
+        cv.create_oval(i_tip_x-5, i_tip_y-5, i_tip_x+5, i_tip_y+5, fill=col_joint, outline="#FFFFFF")
+
+        # 3. JARI TENGAH (MIDDLE FINGER)
+        m_base_x = cx + (2 * dx)
+        m_base_y = cy + 20
+        if others_state == 'lurus':
+            m_mid_x = m_base_x
+            m_mid_y = m_base_y - 50
+            m_tip_x = m_mid_x
+            m_tip_y = m_mid_y - 48
+        elif others_state == 'melengkung':
+            m_mid_x = m_base_x + (12 * dx)
+            m_mid_y = m_base_y - 32
+            m_tip_x = m_base_x - (6 * dx)
+            m_tip_y = m_mid_y - 25
+        else: # tekuk
+            m_mid_x = m_base_x
+            m_mid_y = m_base_y - 18
+            m_tip_x = m_base_x
+            m_tip_y = m_base_y + 12
+
+        cv.create_line(m_base_x, m_base_y, m_mid_x, m_mid_y, m_tip_x, m_tip_y, fill=col_bone, width=6, capstyle="round", joinstyle="round")
+        cv.create_oval(m_tip_x-5, m_tip_y-5, m_tip_x+5, m_tip_y+5, fill=col_joint, outline="#FFFFFF")
+
+        # 4. JARI MANIS (RING FINGER)
+        r_base_x = cx - (16 * dx)
+        r_base_y = cy + 22
+        if others_state == 'lurus':
+            r_mid_x = r_base_x - (2 * dx)
+            r_mid_y = r_base_y - 45
+            r_tip_x = r_mid_x
+            r_tip_y = r_mid_y - 40
+        elif others_state == 'melengkung':
+            r_mid_x = r_base_x + (10 * dx)
+            r_mid_y = r_base_y - 30
+            r_tip_x = r_base_x - (5 * dx)
+            r_tip_y = r_mid_y - 22
+        else: # tekuk
+            r_mid_x = r_base_x
+            r_mid_y = r_base_y - 16
+            r_tip_x = r_base_x
+            r_tip_y = r_base_y + 12
+
+        cv.create_line(r_base_x, r_base_y, r_mid_x, r_mid_y, r_tip_x, r_tip_y, fill=col_bone, width=5, capstyle="round", joinstyle="round")
+        cv.create_oval(r_tip_x-4, r_tip_y-4, r_tip_x+4, r_tip_y+4, fill=col_joint, outline="#FFFFFF")
+
+        # 5. KELINGKING (PINKY)
+        p_base_x = cx - (30 * dx)
+        p_base_y = cy + 28
+        if others_state == 'lurus':
+            p_mid_x = p_base_x - (6 * dx)
+            p_mid_y = p_base_y - 36
+            p_tip_x = p_mid_x
+            p_tip_y = p_mid_y - 32
+        elif others_state == 'melengkung':
+            p_mid_x = p_base_x + (8 * dx)
+            p_mid_y = p_base_y - 24
+            p_tip_x = p_base_x - (4 * dx)
+            p_tip_y = p_mid_y - 18
+        else: # tekuk
+            p_mid_x = p_base_x
+            p_mid_y = p_base_y - 14
+            p_tip_x = p_base_x
+            p_tip_y = p_base_y + 12
+
+        cv.create_line(p_base_x, p_base_y, p_mid_x, p_mid_y, p_tip_x, p_tip_y, fill=col_bone, width=5, capstyle="round", joinstyle="round")
+        cv.create_oval(p_tip_x-4, p_tip_y-4, p_tip_x+4, p_tip_y+4, fill=col_joint, outline="#FFFFFF")
+
+        return {'thumb_tip': (t_tip_x, t_tip_y), 'index_tip': (i_tip_x, i_tip_y)}
+
+    @classmethod
+    def render(cls, cv, w, h, hands_count, index_pos, thumb_pos, others_pos, contact_pos, is_success=False):
+        cv.delete("all")
+        cv.create_rectangle(0, 0, w, h, fill="#0F172A", outline="")
+
+        col_joint = ACCENT_GREEN if is_success else ACCENT_BLUE
+        col_bone = "#E2E8F0" if is_success else "#94A3B8"
+
+        cy = h // 2
+
+        if hands_count == 1:
+            # Hanya 1 tangan (tangan kanan)
+            cx = w // 2
+            cls.draw_single_hand(cv, cx, cy, is_left=False, index_state=index_pos, thumb_state=thumb_pos, others_state=others_pos, col_joint=col_joint, col_bone=col_bone)
+        else:
+            # 2 tangan (tangan kiri & tangan kanan)
+            cx_l = (w // 2) - 120
+            cx_r = (w // 2) + 120
+
+            tips_l = cls.draw_single_hand(cv, cx_l, cy, is_left=True, index_state=index_pos, thumb_state=thumb_pos, others_state=others_pos, col_joint=col_joint, col_bone=col_bone)
+            tips_r = cls.draw_single_hand(cv, cx_r, cy, is_left=False, index_state=index_pos, thumb_state=thumb_pos, others_state=others_pos, col_joint=col_joint, col_bone=col_bone)
+
+            # Gambar Interaksi Titik Kontak (Contact Points)
+            if contact_pos == 'ujung_bertemu':
+                # Garis penghubung ujung telunjuk membentuk segitiga /\\
+                cv.create_line(tips_l['index_tip'][0], tips_l['index_tip'][1], w // 2, cy - 75, tips_r['index_tip'][0], tips_r['index_tip'][1], fill=ACCENT_GREEN, width=3, dash=(4, 2))
+                cv.create_oval((w//2)-10, cy-85, (w//2)+10, cy-65, outline=ACCENT_GREEN, width=2)
+                cv.create_text(w // 2, cy - 95, text="Ujung Bertemu /\\", fill=ACCENT_GREEN, font=("Helvetica", 9, "bold"))
+
+            elif contact_pos == 'menempel':
+                # Kontak sisi samping
+                cv.create_line(cx_l + 25, cy + 20, cx_r - 25, cy + 20, fill=ACCENT_BLUE, width=3, dash=(3, 3))
+                cv.create_text(w // 2, cy + 35, text="Sisi Menempel ||", fill=ACCENT_BLUE, font=("Helvetica", 9, "bold"))
+
+            elif contact_pos == 'menyilang':
+                # Menyilang tengah
+                cv.create_line((w//2)-25, cy-25, (w//2)+25, cy+25, fill=ACCENT_GOLD, width=3)
+                cv.create_line((w//2)-25, cy+25, (w//2)+25, cy-25, fill=ACCENT_GOLD, width=3)
+                cv.create_text(w // 2, cy + 45, text="Saling Menyilang ✕", fill=ACCENT_GOLD, font=("Helvetica", 9, "bold"))
+
+        # Watermark Simulator
+        status_txt = "✅ Konfigurasi Tervalidasi Sesuai Kaidah BISINDO" if is_success else "⚙️ Sesuaikan Kontrol di Samping untuk Mencocokkan Isyarat"
+        status_col = ACCENT_GREEN if is_success else TEXT_MUTED
+        cv.create_text(w // 2, h - 20, text=status_txt, fill=status_col, font=("Helvetica", 9, "italic"))
+
+
+class DuoBisindoApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("DuoBISINDO - Platform Pembelajaran Bahasa Isyarat Gamifikasi (Pure Python)")
+        self.root.geometry("1220x800")
+        self.root.minsize(1050, 720)
+        self.root.configure(bg=BG_DARK)
+
+        # Inisialisasi Data Manager
+        self.data_mgr = duo_data.DuoDataManager()
+
+        # State Stage & Simulator
+        self.active_stage = None
+        self.active_level = None
+        self.target_letters = []
+        self.current_target_idx = 0
+        self.time_left = 35
+        self.timer_id = None
+        self.hint_revealed = False
+
+        # State Kontrol Simulator
+        self.sim_hands_var = tk.IntVar(value=1)
+        self.sim_index_var = tk.StringVar(value="lurus")
+        self.sim_thumb_var = tk.StringVar(value="terbuka")
+        self.sim_others_var = tk.StringVar(value="tekuk")
+        self.sim_contact_var = tk.StringVar(value="tidak_ada")
+
+        # State Latihan Terbimbing (Guided Practice)
+        self.practice_queue = []
+        self.practice_total = 0
+        self.practice_correct = 0
+        self.practice_mistakes = 0
+
+        # State Flashcard
+        self.fc_idx = 0
+        self.fc_flipped = False
+        self.fc_mode = 'letters'
+
+        # Build UI
+        self.build_header()
+        self.build_main_layout()
+
+        # Buka screen pertama: Level Map
+        self.show_screen("levels")
+
+    # -------------------------------------------------------------
+    # HEADER BAR (Streak, Koin, XP, Nyawa)
+    # -------------------------------------------------------------
+    def build_header(self):
+        self.header = tk.Frame(self.root, bg=BG_CARD, height=64, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.header.pack(fill="x", side="top")
+        self.header.pack_propagate(False)
+
+        # Logo & App Title
+        f_logo = tk.Frame(self.header, bg=BG_CARD)
+        f_logo.pack(side="left", padx=20)
+        tk.Label(f_logo, text="🦉", font=("Helvetica", 22), bg=BG_CARD).pack(side="left")
+        tk.Label(f_logo, text="DuoBISINDO", font=("Helvetica", 16, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(side="left", padx=8)
+        tk.Label(f_logo, text="DASPRO 2026", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(side="left")
+
+        # Status Bar Stats (Kanan)
+        self.stats_frame = tk.Frame(self.header, bg=BG_CARD)
+        self.stats_frame.pack(side="right", padx=20)
+        self.refresh_header_stats()
+
+    def refresh_header_stats(self):
+        for w in self.stats_frame.winfo_children():
+            w.destroy()
+
+        u = self.data_mgr.user
+
+        # Streak
+        f_streak = tk.Frame(self.stats_frame, bg="#2A1B12", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_FLAME)
+        f_streak.pack(side="left", padx=6)
+        tk.Label(f_streak, text=f"🔥 {u['streak']} Hari", font=("Helvetica", 11, "bold"), fg=ACCENT_FLAME, bg="#2A1B12").pack()
+
+        # Koin
+        f_coins = tk.Frame(self.stats_frame, bg="#2B2412", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_GOLD)
+        f_coins.pack(side="left", padx=6)
+        tk.Label(f_coins, text=f"🪙 {u['coins']}", font=("Helvetica", 11, "bold"), fg=ACCENT_GOLD, bg="#2B2412").pack()
+
+        # XP
+        f_xp = tk.Frame(self.stats_frame, bg="#132338", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+        f_xp.pack(side="left", padx=6)
+        tk.Label(f_xp, text=f"⚡ {u['xp']} XP", font=("Helvetica", 11, "bold"), fg=ACCENT_BLUE, bg="#132338").pack()
+
+        # Nyawa / Lives
+        f_lives = tk.Frame(self.stats_frame, bg="#2D1A1F", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_RED)
+        f_lives.pack(side="left", padx=6)
+        tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Helvetica", 11, "bold"), fg=ACCENT_RED, bg="#2D1A1F").pack()
+
+    # -------------------------------------------------------------
+    # MAIN LAYOUT (Sidebar + Content View)
+    # -------------------------------------------------------------
+    def build_main_layout(self):
+        container = tk.Frame(self.root, bg=BG_DARK)
+        container.pack(fill="both", expand=True)
+
+        # Sidebar
+        self.sidebar = tk.Frame(container, bg=BG_CARD, width=230, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+
+        menu_items = [
+            ("🗺️ Peta Level (1-10)", "levels"),
+            ("🖐️ Simulator Isyarat", "sandbox"),
+            ("🃏 Flashcards", "flashcards"),
+            ("🏪 Toko Power", "shop"),
+            ("🏆 Peringkat", "leaderboard"),
+            ("🎖️ Pencapaian", "achievements"),
+        ]
+
+        self.nav_buttons = {}
+        tk.Label(self.sidebar, text="KURIKULUM MASTER", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w", padx=20, pady=(20, 10))
+
+        for text, key in menu_items:
+            btn = tk.Button(
+                self.sidebar,
+                text=f"  {text}",
+                font=("Helvetica", 10, "bold"),
+                fg=TEXT_MAIN,
+                bg=BG_CARD,
+                activebackground=BG_CARD_LIGHT,
+                activeforeground=ACCENT_GREEN,
+                bd=0,
+                anchor="w",
+                padx=15,
+                pady=10,
+                cursor="hand2",
+                command=lambda k=key: self.show_screen(k)
+            )
+            btn.pack(fill="x", padx=10, pady=3)
+            self.nav_buttons[key] = btn
+
+        # Info footer sidebar
+        f_info = tk.Frame(self.sidebar, bg=BG_CARD)
+        f_info.pack(side="bottom", fill="x", padx=15, pady=20)
+        tk.Label(f_info, text="UPI Kampus Cibiru", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack()
+        tk.Label(f_info, text="Pure Python Standard Library", font=("Helvetica", 8), fg=ACCENT_GREEN, bg=BG_CARD).pack()
+
+        # Content Area
+        self.content_area = tk.Frame(container, bg=BG_DARK)
+        self.content_area.pack(side="right", fill="both", expand=True)
+
+    def show_screen(self, screen_name):
+        self.stop_timer()
+
+        # Update style tombol aktif
+        for key, btn in self.nav_buttons.items():
+            if key == screen_name:
+                btn.configure(bg=BG_CARD_LIGHT, fg=ACCENT_GREEN)
+            else:
+                btn.configure(bg=BG_CARD, fg=TEXT_MAIN)
+
+        for w in self.content_area.winfo_children():
+            w.destroy()
+
+        if screen_name == "levels":
+            self.render_levels_screen()
+        elif screen_name == "sandbox":
+            self.render_sandbox_screen()
+        elif screen_name == "flashcards":
+            self.render_flashcards_screen()
+        elif screen_name == "shop":
+            self.render_shop_screen()
+        elif screen_name == "leaderboard":
+            self.render_leaderboard_screen()
+        elif screen_name == "achievements":
+            self.render_achievements_screen()
+
+    # -------------------------------------------------------------
+    # 1. SCREEN: PETA 10 LEVEL KURIKULUM MASTER
+    # -------------------------------------------------------------
+    def render_levels_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🗺️ Peta Kurikulum Master BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Pilih level untuk melihat 10 stage pembelajaran dan latihan bertahap", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        # Scrollable list levels
+        canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(self.content_area, orient="vertical", command=canvas.yview)
+        scrollable_frame = tk.Frame(canvas, bg=BG_DARK)
+
+        scrollable_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True, padx=(35, 0), pady=10)
+        scrollbar.pack(side="right", fill="y", padx=(0, 20), pady=10)
+
+        completed_stages = set(self.data_mgr.user.get('completed_stages', []))
+
+        for idx, lvl in enumerate(LEVELS):
+            is_unlocked = (idx == 0 or (lvl['id'] - 1) in self.data_mgr.user.get('completed_levels', []))
+            
+            # Hitung stage selesai di level ini
+            lvl_stages = [v for k, v in STAGES.items() if v['level_id'] == lvl['id']]
+            done_cnt = sum(1 for s in lvl_stages if s['id'] in completed_stages)
+            is_lvl_done = (done_cnt >= len(lvl_stages)) if lvl_stages else False
+
+            card_bg = BG_CARD if is_unlocked else "#141B2D"
+            card_bd = lvl['color'] if is_lvl_done else (BORDER_COL if is_unlocked else "#242F42")
+
+            card = tk.Frame(scrollable_frame, bg=card_bg, highlightthickness=2, highlightbackground=card_bd, padx=20, pady=16)
+            card.pack(fill="x", expand=True, pady=8)
+
+            # Icon & Header Level
+            left_frame = tk.Frame(card, bg=card_bg)
+            left_frame.pack(side="left", fill="both", expand=True)
+
+            title_row = tk.Frame(left_frame, bg=card_bg)
+            title_row.pack(anchor="w")
+            tk.Label(title_row, text=lvl['icon'], font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=(0, 10))
+            tk.Label(title_row, text=lvl['title'], font=("Helvetica", 13, "bold"), fg=lvl['color'] if is_unlocked else TEXT_MUTED, bg=card_bg).pack(side="left")
+
+            tk.Label(left_frame, text=lvl['subtitle'], font=("Helvetica", 10), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg).pack(anchor="w", pady=(4, 6))
+
+            # Progress bar stage
+            prog_row = tk.Frame(left_frame, bg=card_bg)
+            prog_row.pack(anchor="w", fill="x")
+            pct = int((done_cnt / max(1, len(lvl_stages))) * 100)
+            
+            pbar = ttk.Progressbar(prog_row, orient="horizontal", length=260, mode="determinate")
+            pbar.pack(side="left", padx=(0, 10))
+            pbar['value'] = pct
+
+            tk.Label(prog_row, text=f"{done_cnt}/{len(lvl_stages)} Stage ({pct}%)", font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(side="left")
+
+            # Tombol Buka Detail Level
+            right_frame = tk.Frame(card, bg=card_bg)
+            right_frame.pack(side="right", padx=10)
+
+            if is_unlocked:
+                btn_start = tk.Button(
+                    right_frame,
+                    text="Buka 10 Stage ➔",
+                    font=("Helvetica", 10, "bold"),
+                    fg=TEXT_MAIN,
+                    bg=lvl['color'],
+                    activebackground=BG_CARD_LIGHT,
+                    bd=0,
+                    padx=14,
+                    pady=7,
+                    cursor="hand2",
+                    command=lambda l=lvl: self.show_level_detail(l)
+                )
+                btn_start.pack(anchor="e")
+            else:
+                tk.Label(right_frame, text="Selesaikan level sebelumnya", font=("Helvetica", 9, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(anchor="e")
+
+    # -------------------------------------------------------------
+    # 2. DETAIL LEVEL (Menampilkan 10 Stage per Level)
+    # -------------------------------------------------------------
+    def show_level_detail(self, level):
+        for w in self.content_area.winfo_children():
+            w.destroy()
+
+        lvl_box = tk.Frame(self.content_area, bg=BG_DARK)
+        lvl_box.pack(fill="both", expand=True, padx=35, pady=20)
+
+        # Header navigasi
+        top_bar = tk.Frame(lvl_box, bg=BG_DARK)
+        top_bar.pack(fill="x", pady=(0, 10))
+
+        btn_back = tk.Button(top_bar, text="← Kembali ke Peta Level", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_CARD, bd=0, padx=14, pady=6, cursor="hand2", command=lambda: self.show_screen("levels"))
+        btn_back.pack(side="left")
+
+        tk.Label(top_bar, text=f"{level['icon']} {level['title']}", font=("Helvetica", 15, "bold"), fg=level['color'], bg=BG_DARK).pack(side="left", padx=15)
+
+        # Ringkasan Konsep Level
+        desc_box = tk.Frame(lvl_box, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_COL, padx=18, pady=10)
+        desc_box.pack(fill="x", pady=(0, 12))
+        tk.Label(desc_box, text=f"📖 Konsep Pembelajaran {level['title']}:", font=("Helvetica", 10, "bold"), fg=ACCENT_GOLD, bg=BG_CARD).pack(anchor="w")
+        tk.Label(desc_box, text=level['desc'], font=("Helvetica", 9), fg=TEXT_MAIN, bg=BG_CARD, wraplength=900, justify="left").pack(anchor="w", pady=(3, 0))
+
+        # Scrollable container untuk 10 stage
+        canvas = tk.Canvas(lvl_box, bg=BG_DARK, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(lvl_box, orient="vertical", command=canvas.yview)
+        scroll_stages = tk.Frame(canvas, bg=BG_DARK)
+
+        scroll_stages.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=scroll_stages, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        # Ambil 10 stage untuk level ini
+        level_stages = [v for k, v in STAGES.items() if v['level_id'] == level['id']]
+        level_stages.sort(key=lambda x: x['stage_num'])
+        completed_stages = set(self.data_mgr.user.get('completed_stages', []))
+
+        for idx, stg in enumerate(level_stages):
+            sid = stg['id']
+            is_done = sid in completed_stages
+            is_unlocked = (idx == 0 or level_stages[idx-1]['id'] in completed_stages or is_done)
+
+            card_bg = BG_CARD if is_unlocked else "#131924"
+            card_bd = level['color'] if is_done else (BORDER_COL if is_unlocked else "#242F42")
+
+            s_card = tk.Frame(scroll_stages, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=16, pady=10)
+            s_card.pack(fill="x", expand=True, pady=5)
+
+            # Badge Icon Tipe
+            icon_str = "🎓" if stg['stage_num'] == 10 else ("🖐️" if 'spell' in stg['type'] or 'simulator' in stg['type'] else "📘")
+            tk.Label(s_card, text=icon_str, font=("Helvetica", 20), bg=card_bg).pack(side="left", padx=(0, 14))
+
+            info_f = tk.Frame(s_card, bg=card_bg)
+            info_f.pack(side="left", fill="both", expand=True)
+
+            status_str = "✅ SELESAI" if is_done else ("⭐ TERSEDIA" if is_unlocked else "🔒 TERKUNCI")
+            status_fg = ACCENT_GREEN if is_done else (ACCENT_GOLD if is_unlocked else TEXT_MUTED)
+            tk.Label(info_f, text=status_str, font=("Helvetica", 8, "bold"), fg=status_fg, bg=card_bg).pack(anchor="w")
+            tk.Label(info_f, text=stg['title'], font=("Helvetica", 11, "bold"), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg).pack(anchor="w")
+            tk.Label(info_f, text=stg['subtitle'], font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg).pack(anchor="w")
+
+            right_f = tk.Frame(s_card, bg=card_bg)
+            right_f.pack(side="right", padx=5)
+
+            if is_unlocked:
+                if stg['type'] == 'spell_own_name':
+                    btn_act = tk.Button(right_f, text="Eja Nama Sendiri 🖐️", font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=ACCENT_PURPLE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_spell_own_name(s))
+                    btn_act.pack(side="right")
+                elif stg['type'] == 'certificate':
+                    btn_act = tk.Button(right_f, text="Ujian Akhir & Sertifikat 🎓", font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=ACCENT_RED, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_final_exam(s))
+                    btn_act.pack(side="right")
+                elif stg['type'] == 'spell_name':
+                    btn_act = tk.Button(right_f, text="Tantangan Isyarat 🖐️", font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=ACCENT_BLUE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
+                    btn_act.pack(side="right")
+                else:
+                    btn_quiz = tk.Button(right_f, text="Mulai Belajar 🚀", font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=level['color'], bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_stage_quiz(s))
+                    btn_quiz.pack(side="right", padx=4)
+
+                    if stg.get('camera_targets'):
+                        btn_sim = tk.Button(right_f, text="Simulator 🖐️", font=("Helvetica", 9), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=8, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
+                        btn_sim.pack(side="right", padx=4)
+            else:
+                tk.Label(right_f, text="Selesaikan stage sebelumnya", font=("Helvetica", 8, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(side="right")
+
+    # -------------------------------------------------------------
+    # 3. STAGE LEARNING: TAHAP A (Materi) -> TAHAP B (Kuis Terbimbing)
+    # -------------------------------------------------------------
+    def start_stage_quiz(self, stage):
+        self.active_stage = stage
+        items = stage.get('items', [])
+        if items and (items[0] in ALL_LETTERS or items[0] in VOCAB_DATA):
+            self.show_stage_material(stage, slide_idx=0)
+        else:
+            self.start_guided_practice(stage)
+
+    def show_stage_material(self, stage, slide_idx=0):
+        items = stage.get('items', [])
+        if slide_idx >= len(items):
+            self.start_guided_practice(stage)
+            return
+
+        key = items[slide_idx]
+        is_letter = (key in ALL_LETTERS)
+        info = ALL_LETTERS[key] if is_letter else VOCAB_DATA.get(key, {'title': key, 'desc': '-', 'tips': '-', 'cat': '-'})
+
+        for w in self.content_area.winfo_children():
+            w.destroy()
+
+        mat_box = tk.Frame(self.content_area, bg=BG_DARK)
+        mat_box.pack(fill="both", expand=True, padx=40, pady=25)
+
+        # Header Materi
+        top_bar = tk.Frame(mat_box, bg=BG_DARK)
+        top_bar.pack(fill="x", pady=(0, 15))
+
+        btn_exit = tk.Button(top_bar, text="✕ Tutup", font=("Helvetica", 10, "bold"), fg=TEXT_MUTED, bg=BG_CARD, bd=0, padx=12, pady=5, cursor="hand2", command=lambda: self.show_level_detail(next(l for l in LEVELS if l['id'] == stage['level_id'])))
+        btn_exit.pack(side="left")
+
+        tk.Label(top_bar, text=f"📖 MATERI PENGENALAN • Item {slide_idx + 1} dari {len(items)}", font=("Helvetica", 11, "bold"), fg=ACCENT_BLUE, bg=BG_DARK).pack(side="left", padx=15)
+
+        # Card Pengenalan
+        card = tk.Frame(mat_box, bg=BG_CARD, highlightthickness=2, highlightbackground=ACCENT_BLUE, padx=40, pady=25)
+        card.pack(fill="both", expand=True)
+
+        badge_txt = f"Kategori: {info.get('category', info.get('cat', 'BISINDO'))}"
+        tk.Label(card, text=badge_txt, font=("Helvetica", 10, "bold"), fg=ACCENT_GOLD, bg=BG_CARD_LIGHT, padx=10, pady=4).pack(anchor="w")
+
+        tk.Label(card, text=info.get('title', key), font=("Helvetica", 36, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w", pady=(15, 5))
+
+        # Deskripsi Bentuk Tangan
+        f_desc = tk.Frame(card, bg=BG_CARD)
+        f_desc.pack(fill="x", pady=10)
+        tk.Label(f_desc, text="🖐️ Bentuk Gerakan Tangan:", font=("Helvetica", 11, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        tk.Label(f_desc, text=info.get('desc', '-'), font=("Helvetica", 11), fg=TEXT_MAIN, bg=BG_CARD, wraplength=800, justify="left").pack(anchor="w", pady=(4, 0))
+
+        # Tips Posisi & Kontak
+        f_tips = tk.Frame(card, bg="#132338", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=18, pady=12)
+        f_tips.pack(fill="x", pady=15)
+        tk.Label(f_tips, text="💡 Tips Kontak & Posisi Jari:", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg="#132338").pack(anchor="w")
+        tk.Label(f_tips, text=info.get('tips', '-'), font=("Helvetica", 10), fg=TEXT_MAIN, bg="#132338", wraplength=780, justify="left").pack(anchor="w", pady=(3, 0))
+
+        # Tombol Aksi Bawah
+        bot_bar = tk.Frame(card, bg=BG_CARD)
+        bot_bar.pack(side="bottom", fill="x", pady=(20, 0))
+
+        btn_next = tk.Button(
+            bot_bar,
+            text="Mengerti, Lanjut ➔" if slide_idx + 1 < len(items) else "Selesai Materi & Mulai Latihan 🚀",
+            font=("Helvetica", 12, "bold"),
+            fg=TEXT_MAIN,
+            bg=ACCENT_GREEN,
+            activebackground="#059669",
+            bd=0,
+            padx=28,
+            pady=10,
+            cursor="hand2",
+            command=lambda: self.show_stage_material(stage, slide_idx + 1)
+        )
+        btn_next.pack(side="right")
+
+    def start_guided_practice(self, stage):
+        self.practice_queue = duo_data.buat_sesi_soal(stage['id'])
+        if not self.practice_queue:
+            messagebox.showinfo("Latihan", "Materi stage ini siap diujikan di simulator!")
+            self.start_simulator_stage(stage)
+            return
+
+        self.practice_total = len(self.practice_queue)
+        self.practice_correct = 0
+        self.practice_mistakes = 0
+        self.render_practice_ui()
+
+    def render_practice_ui(self):
+        for w in self.content_area.winfo_children():
+            w.destroy()
+
+        self.prac_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        self.prac_frame.pack(fill="both", expand=True, padx=40, pady=25)
+
+        # Header Bar Sesi
+        top_bar = tk.Frame(self.prac_frame, bg=BG_DARK)
+        top_bar.pack(fill="x", pady=(0, 15))
+
+        btn_exit = tk.Button(top_bar, text="✕ Keluar", font=("Helvetica", 10, "bold"), fg=TEXT_MUTED, bg=BG_CARD, bd=0, padx=12, pady=5, cursor="hand2", command=lambda: self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id'])))
+        btn_exit.pack(side="left")
+
+        # Progress bar
+        self.prac_pbar = ttk.Progressbar(top_bar, orient="horizontal", length=400, mode="determinate")
+        self.prac_pbar.pack(side="left", padx=20)
+
+        self.lbl_prac_lives = tk.Label(top_bar, text=f"💖 {self.data_mgr.user.get('lives', 5)}", font=("Helvetica", 12, "bold"), fg=ACCENT_RED, bg=BG_DARK)
+        self.lbl_prac_lives.pack(side="right")
+
+        # Question Container Card
+        self.q_container = tk.Frame(self.prac_frame, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_COL, padx=35, pady=25)
+        self.q_container.pack(fill="both", expand=True)
+
+        self.feedback_banner = tk.Frame(self.prac_frame, bg=BG_DARK, height=80)
+        self.feedback_banner.pack(fill="x", side="bottom", pady=(15, 0))
+
+        self.show_next_question()
+
+    def show_next_question(self):
+        for w in self.feedback_banner.winfo_children():
+            w.destroy()
+        self.feedback_banner.configure(bg=BG_DARK)
+
+        for w in self.q_container.winfo_children():
+            w.destroy()
+
+        if not self.practice_queue:
+            self.finish_guided_practice()
+            return
+
+        current_q = self.practice_queue[0]
+
+        remaining = len(self.practice_queue)
+        progress = int(((self.practice_total - remaining) / max(1, self.practice_total)) * 100)
+        self.prac_pbar['value'] = progress
+
+        tk.Label(self.q_container, text=current_q.get('prompt', 'Pilihlah jawaban yang benar:'), font=("Helvetica", 14, "bold"), fg=TEXT_MAIN, bg=BG_CARD, wraplength=800, justify="left").pack(anchor="w", pady=(0, 10))
+
+        if current_q.get('clue'):
+            clue_box = tk.Frame(self.q_container, bg="#132338", padx=14, pady=8, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+            clue_box.pack(fill="x", pady=(0, 15))
+            tk.Label(clue_box, text=current_q['clue'], font=("Helvetica", 9), fg=TEXT_MAIN, bg="#132338", justify="left").pack(anchor="w")
+
+        # Choice Buttons
+        f_choices = tk.Frame(self.q_container, bg=BG_CARD)
+        f_choices.pack(fill="both", expand=True, pady=10)
+
+        for idx, choice in enumerate(current_q['choices']):
+            b = tk.Button(
+                f_choices,
+                text=choice,
+                font=("Helvetica", 11),
+                fg=TEXT_MAIN,
+                bg=BG_CARD_LIGHT,
+                activebackground=ACCENT_BLUE,
+                activeforeground=BG_DARK,
+                bd=0,
+                padx=18,
+                pady=12,
+                anchor="w",
+                cursor="hand2",
+                command=lambda c=choice, q=current_q: self.check_practice_answer(c, q)
+            )
+            b.pack(fill="x", pady=5)
+
+    def check_practice_answer(self, user_ans, current_q):
+        for w in self.feedback_banner.winfo_children():
+            w.destroy()
+
+        is_correct = (user_ans == current_q['target'])
+
+        if is_correct:
+            play_sound("correct")
+            self.practice_correct += 1
+            self.practice_queue.pop(0)
+
+            self.feedback_banner.configure(bg="#064E3B", highlightthickness=1, highlightbackground=ACCENT_GREEN)
+            f_left = tk.Frame(self.feedback_banner, bg="#064E3B")
+            f_left.pack(side="left", padx=20, pady=10)
+            tk.Label(f_left, text="🎉 LUAR BIASA! JAWABANMU BENAR", font=("Helvetica", 12, "bold"), fg=ACCENT_GREEN, bg="#064E3B").pack(anchor="w")
+            tk.Label(f_left, text=current_q['explanation'], font=("Helvetica", 10), fg=TEXT_MAIN, bg="#064E3B").pack(anchor="w")
+
+            btn_cont = tk.Button(self.feedback_banner, text="Lanjut ➔", font=("Helvetica", 11, "bold"), fg=TEXT_MAIN, bg=ACCENT_GREEN, bd=0, padx=20, pady=8, cursor="hand2", command=self.show_next_question)
+            btn_cont.pack(side="right", padx=20)
+        else:
+            play_sound("wrong")
+            self.practice_mistakes += 1
+
+            lives = self.data_mgr.user.get('lives', 5)
+            if lives > 1:
+                self.data_mgr.user['lives'] = lives - 1
+                self.data_mgr.save_user()
+            self.refresh_header_stats()
+            self.lbl_prac_lives.configure(text=f"💖 {self.data_mgr.user.get('lives', 5)}")
+
+            # DUOLINGO RULE: Soal salah diulang di akhir antrean!
+            wrong_q = self.practice_queue.pop(0)
+            self.practice_queue.append(wrong_q)
+
+            self.feedback_banner.configure(bg="#450A0A", highlightthickness=1, highlightbackground=ACCENT_RED)
+            f_left = tk.Frame(self.feedback_banner, bg="#450A0A")
+            f_left.pack(side="left", padx=20, pady=10)
+            tk.Label(f_left, text="❌ JAWABAN KURANG TEPAT (Akan Diulang di Akhir)", font=("Helvetica", 12, "bold"), fg=ACCENT_RED, bg="#450A0A").pack(anchor="w")
+            tk.Label(f_left, text=f"Jawaban yang benar: {current_q['target']}\n{current_q['explanation']}", font=("Helvetica", 9), fg=TEXT_MAIN, bg="#450A0A", justify="left").pack(anchor="w")
+
+            btn_cont = tk.Button(self.feedback_banner, text="Mengerti ➔", font=("Helvetica", 11, "bold"), fg=TEXT_MAIN, bg=ACCENT_RED, bd=0, padx=20, pady=8, cursor="hand2", command=self.show_next_question)
+            btn_cont.pack(side="right", padx=20)
+
+    def finish_guided_practice(self):
+        play_sound("victory")
+        is_perf = (self.practice_mistakes == 0)
+        use_boost = (self.data_mgr.user['inventory'].get('double_coin', 0) > 0)
+        if use_boost:
+            self.data_mgr.user['inventory']['double_coin'] -= 1
+
+        earned_xp, earned_coins, new_unlocked = self.data_mgr.complete_stage(self.active_stage['id'], is_perfect=is_perf, use_booster=use_boost)
+        self.refresh_header_stats()
+
+        msg = f"🎉 SELAMAT! Anda menuntaskan {self.active_stage['title']}!\n\n"
+        msg += f"Hadiah yang didapat:\n"
+        msg += f"⚡ +{earned_xp} XP\n"
+        msg += f"🪙 +{earned_coins} Koin\n"
+
+        if new_unlocked:
+            msg += f"\n🃏 KARTU BARU TERBUKA DI FLASHCARD: [ {', '.join(new_unlocked)} ]!\n"
+
+        if is_perf:
+            msg += "\n🌟 SEMPURNA! Menyelesaikan stage tanpa satu pun kesalahan!"
+
+        messagebox.showinfo("Stage Selesai!", msg)
+        self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id']))
+
+    # -------------------------------------------------------------
+    # 4. SIMULATOR REKONSTRUKSI ISYARAT (Interactive Hand Pose Builder)
+    # -------------------------------------------------------------
+    def start_simulator_stage(self, stage):
+        self.active_stage = stage
+        self.target_letters = list(stage.get('camera_targets', ['A', 'B', 'C']))
+        if not self.target_letters:
+            self.target_letters = ['A', 'B', 'C']
+        self.current_target_idx = 0
+        self.time_left = 35
+        self.hint_revealed = False
+
+        self.render_simulator_ui(f"🖐️ {stage['title']} (Simulator Rekonstruksi)")
+
+    def start_spell_own_name(self, stage):
+        name_input = simpledialog.askstring("Eja Nama Sendiri", "Masukkan nama Anda (huruf A-Z) untuk dieja di simulator:", initialvalue=self.data_mgr.user.get('username', 'BUDI'))
+        if not name_input:
+            return
+        
+        clean_name = [c.upper() for c in name_input if c.isalpha()]
+        if not clean_name:
+            clean_name = ['B', 'U', 'D', 'I']
+
+        self.active_stage = stage
+        self.target_letters = clean_name
+        self.current_target_idx = 0
+        self.time_left = 40
+        self.hint_revealed = True
+
+        self.render_simulator_ui(f"🎓 Stage 10: Ujian Mengeja Nama Sendiri [{ ''.join(clean_name) }]")
+
+    def start_final_exam(self, stage):
+        self.active_stage = stage
+        self.target_letters = ['B', 'I', 'S', 'I', 'N', 'D', 'O']
+        self.current_target_idx = 0
+        self.time_left = 45
+        self.hint_revealed = True
+        self.render_simulator_ui("🎓 UJIAN AKHIR KELULUSAN MASTER DUOBISINDO")
+
+    def render_simulator_ui(self, title_text):
+        for w in self.content_area.winfo_children():
+            w.destroy()
+
+        ch_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        ch_frame.pack(fill="both", expand=True, padx=25, pady=20)
+
+        # Header Bar
+        top_bar = tk.Frame(ch_frame, bg=BG_DARK)
+        top_bar.pack(fill="x", pady=(0, 10))
+
+        btn_back = tk.Button(top_bar, text="← Kembali", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_CARD, bd=0, padx=12, pady=5, cursor="hand2", command=lambda: self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id'])))
+        btn_back.pack(side="left")
+
+        tk.Label(top_bar, text=title_text, font=("Helvetica", 13, "bold"), fg=ACCENT_GREEN, bg=BG_DARK).pack(side="left", padx=15)
+
+        body_frame = tk.Frame(ch_frame, bg=BG_DARK)
+        body_frame.pack(fill="both", expand=True)
+
+        # Bagian Kiri: Tkinter Canvas Simulator Tangan
+        sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=BORDER_COL)
+        sim_box.pack(side="left", fill="both", expand=True, padx=(0, 15))
+
+        self.hand_canvas = tk.Canvas(sim_box, bg="#0F172A", highlightthickness=0)
+        self.hand_canvas.pack(fill="both", expand=True)
+
+        # Bagian Kanan: Panel Kontrol & Aturan Isyarat
+        ctrl_panel = tk.Frame(body_frame, bg=BG_CARD, width=420, highlightthickness=1, highlightbackground=BORDER_COL, padx=20, pady=15)
+        ctrl_panel.pack(side="right", fill="y")
+        ctrl_panel.pack_propagate(False)
+
+        # Target Display
+        tk.Label(ctrl_panel, text="TARGET REKONSTRUKSI ISYARAT:", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w")
+        self.lbl_target_big = tk.Label(ctrl_panel, text="?", font=("Helvetica", 38, "bold"), fg=ACCENT_GREEN, bg=BG_CARD)
+        self.lbl_target_big.pack(anchor="w")
+
+        self.lbl_target_meta = tk.Label(ctrl_panel, text="Info isyarat", font=("Helvetica", 9), fg=TEXT_MAIN, bg=BG_CARD)
+        self.lbl_target_meta.pack(anchor="w")
+
+        self.lbl_timer = tk.Label(ctrl_panel, text="⏱️ Waktu: 35s", font=("Helvetica", 11, "bold"), fg=ACCENT_GOLD, bg=BG_CARD)
+        self.lbl_timer.pack(anchor="w", pady=(6, 4))
+
+        # Kontrol Konfigurasi Jari Tangan
+        tk.Label(ctrl_panel, text="Atur Parameter Sendi Tangan:", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w", pady=(8, 4))
+
+        # 1. Jumlah Tangan
+        f_h = tk.Frame(ctrl_panel, bg=BG_CARD)
+        f_h.pack(fill="x", pady=2)
+        tk.Label(f_h, text="Jumlah Tangan:", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side="left")
+        tk.Radiobutton(f_h, text="1 Tangan", variable=self.sim_hands_var, value=1, bg=BG_CARD, fg=TEXT_MAIN, selectcolor=BG_CARD_LIGHT, command=self.update_canvas_preview).pack(side="left")
+        tk.Radiobutton(f_h, text="2 Tangan", variable=self.sim_hands_var, value=2, bg=BG_CARD, fg=TEXT_MAIN, selectcolor=BG_CARD_LIGHT, command=self.update_canvas_preview).pack(side="left", padx=10)
+
+        # 2. Jari Telunjuk
+        f_i = tk.Frame(ctrl_panel, bg=BG_CARD)
+        f_i.pack(fill="x", pady=2)
+        tk.Label(f_i, text="Jari Telunjuk:", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side="left")
+        cb_i = ttk.Combobox(f_i, textvariable=self.sim_index_var, values=["lurus", "melengkung", "tekuk", "mendatar"], state="readonly", width=14)
+        cb_i.pack(side="left")
+        cb_i.bind("<<ComboboxSelected>>", lambda e: self.update_canvas_preview())
+
+        # 3. Ibu Jari (Jempol)
+        f_t = tk.Frame(ctrl_panel, bg=BG_CARD)
+        f_t.pack(fill="x", pady=2)
+        tk.Label(f_t, text="Ibu Jari (Jempol):", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side="left")
+        cb_t = ttk.Combobox(f_t, textvariable=self.sim_thumb_var, values=["terbuka", "tekuk", "melengkung"], state="readonly", width=14)
+        cb_t.pack(side="left")
+        cb_t.bind("<<ComboboxSelected>>", lambda e: self.update_canvas_preview())
+
+        # 4. Jari Lainnya
+        f_o = tk.Frame(ctrl_panel, bg=BG_CARD)
+        f_o.pack(fill="x", pady=2)
+        tk.Label(f_o, text="Jari Lain (Tengah+):", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side="left")
+        cb_o = ttk.Combobox(f_o, textvariable=self.sim_others_var, values=["tekuk", "lurus", "melengkung"], state="readonly", width=14)
+        cb_o.pack(side="left")
+        cb_o.bind("<<ComboboxSelected>>", lambda e: self.update_canvas_preview())
+
+        # 5. Titik Kontak 2 Tangan
+        f_c = tk.Frame(ctrl_panel, bg=BG_CARD)
+        f_c.pack(fill="x", pady=2)
+        tk.Label(f_c, text="Kontak 2 Tangan:", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD, width=15, anchor="w").pack(side="left")
+        cb_c = ttk.Combobox(f_c, textvariable=self.sim_contact_var, values=["tidak_ada", "ujung_bertemu", "menempel", "menyilang"], state="readonly", width=14)
+        cb_c.pack(side="left")
+        cb_c.bind("<<ComboboxSelected>>", lambda e: self.update_canvas_preview())
+
+        # Hint Box
+        self.hint_box = tk.Frame(ctrl_panel, bg="#131F33", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=10, pady=8)
+        self.hint_box.pack(fill="x", pady=10)
+        self.lbl_hint_text = tk.Label(self.hint_box, text="💡 Tips: Gunakan petunjuk untuk mencocokkan bentuk tangan.", font=("Helvetica", 8), fg=TEXT_MAIN, bg="#131F33", wraplength=350, justify="left")
+        self.lbl_hint_text.pack(anchor="w")
+
+        # Tombol Uji Konfigurasi & Power Up
+        btn_test = tk.Button(ctrl_panel, text="UJI KONFIGURASI ISYARAT 🎯", font=("Helvetica", 11, "bold"), fg=TEXT_MAIN, bg=ACCENT_GREEN, activebackground="#059669", bd=0, padx=14, pady=9, cursor="hand2", command=self.verify_sim_configuration)
+        btn_test.pack(fill="x", pady=(5, 8))
+
+        pwr_frame = tk.Frame(ctrl_panel, bg=BG_CARD)
+        pwr_frame.pack(fill="x")
+
+        u_inv = self.data_mgr.user['inventory']
+        tk.Button(pwr_frame, text=f"💡 Hint ({u_inv.get('hint', 0)})", font=("Helvetica", 8, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=8, pady=5, cursor="hand2", command=self.use_sim_hint).pack(side="left", padx=(0, 6))
+        tk.Button(pwr_frame, text=f"⏱️ +15s ({u_inv.get('time_extender', 0)})", font=("Helvetica", 8, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=8, pady=5, cursor="hand2", command=self.use_sim_time).pack(side="left")
+
+        self.update_sim_target_display()
+        self.run_timer()
+
+    def update_canvas_preview(self, is_success=False):
+        if not hasattr(self, 'hand_canvas') or not self.hand_canvas.winfo_exists():
+            return
+        w = self.hand_canvas.winfo_width() or 560
+        h = self.hand_canvas.winfo_height() or 480
+
+        h_count = self.sim_hands_var.get()
+        idx_p = self.sim_index_var.get()
+        thb_p = self.sim_thumb_var.get()
+        oth_p = self.sim_others_var.get()
+        con_p = self.sim_contact_var.get()
+
+        HandCanvasRenderer.render(self.hand_canvas, w, h, h_count, idx_p, thb_p, oth_p, con_p, is_success=is_success)
+
+    def update_sim_target_display(self):
+        if self.current_target_idx >= len(self.target_letters):
+            self.finish_simulator_stage()
+            return
+
+        target_char = self.target_letters[self.current_target_idx]
+        info = ALL_LETTERS.get(target_char, {})
+
+        self.lbl_target_big.configure(text=target_char)
+        self.lbl_target_meta.configure(text=f"Huruf {self.current_target_idx + 1} dari {len(self.target_letters)}  •  Kategori: {info.get('category', '-')}")
+
+        if self.hint_revealed:
+            self.lbl_hint_text.configure(text=f"💡 Tips: {info.get('tips', info.get('desc', ''))}")
+        else:
+            self.lbl_hint_text.configure(text="💡 Gunakan power-up Hint untuk membuka konfigurasi detail!")
+
+        self.root.after(100, self.update_canvas_preview)
+
+    def verify_sim_configuration(self):
+        target_char = self.target_letters[self.current_target_idx]
+        rule = POSE_RULES.get(target_char, {'hands': 1, 'index': 'lurus', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'tidak_ada'})
+
+        user_h = self.sim_hands_var.get()
+        user_i = self.sim_index_var.get()
+        user_t = self.sim_thumb_var.get()
+        user_o = self.sim_others_var.get()
+        user_c = self.sim_contact_var.get()
+
+        # Aturan Kecocokan Rule-Based Pattern Matching
+        match_hands = (user_h == rule['hands'])
+        match_index = (user_i == rule['index'])
+        match_thumb = (user_t == rule['thumb'])
+        match_others = (user_o == rule['others'])
+        match_contact = (user_c == rule['contact']) if rule['hands'] == 2 else True
+
+        if match_hands and match_index and match_thumb and match_others and match_contact:
+            play_sound("correct")
+            self.update_canvas_preview(is_success=True)
+
+            messagebox.showinfo("Isyarat Benar! 🎉", f"Hebat! Konfigurasi isyarat untuk Huruf '{target_char}' tepat sekali!\n\n{ALL_LETTERS[target_char]['desc']}")
+            self.current_target_idx += 1
+            self.time_left = 30
+            self.update_sim_target_display()
+        else:
+            play_sound("wrong")
+            lives = self.data_mgr.user.get('lives', 5)
+            if lives > 1:
+                self.data_mgr.user['lives'] = lives - 1
+                self.data_mgr.save_user()
+            self.refresh_header_stats()
+
+            hint_msg = f"Konfigurasi belum tepat untuk Huruf '{target_char}':\n"
+            if not match_hands:
+                hint_msg += f"- Jumlah tangan harusnya: {rule['hands']} Tangan\n"
+            if not match_index:
+                hint_msg += f"- Jari telunjuk harusnya: {rule['index']}\n"
+            if not match_thumb:
+                hint_msg += f"- Ibu jari (jempol) harusnya: {rule['thumb']}\n"
+            if not match_others:
+                hint_msg += f"- Jari lainnya harusnya: {rule['others']}\n"
+            if not match_contact and rule['hands'] == 2:
+                hint_msg += f"- Titik kontak harusnya: {rule['contact']}\n"
+
+            hint_msg += f"\nTips: {ALL_LETTERS[target_char]['tips']}"
+            messagebox.showwarning("Konfigurasi Belum Tepat", hint_msg)
+
+    def use_sim_hint(self):
+        if self.data_mgr.use_powerup('hint'):
+            self.hint_revealed = True
+            play_sound("buy")
+            self.refresh_header_stats()
+
+            # Set langsung kontrol ke jawaban yang benar
+            target_char = self.target_letters[self.current_target_idx]
+            rule = POSE_RULES.get(target_char)
+            if rule:
+                self.sim_hands_var.set(rule['hands'])
+                self.sim_index_var.set(rule['index'])
+                self.sim_thumb_var.set(rule['thumb'])
+                self.sim_others_var.set(rule['others'])
+                self.sim_contact_var.set(rule['contact'])
+                self.update_canvas_preview()
+
+            self.update_sim_target_display()
+        else:
+            messagebox.showinfo("Toko", "Power-Up Hint habis! Anda dapat membelinya di Toko dengan koin.")
+
+    def use_sim_time(self):
+        if self.data_mgr.use_powerup('time_extender'):
+            self.time_left += 15
+            play_sound("buy")
+            self.refresh_header_stats()
+            self.lbl_timer.configure(text=f"⏱️ Waktu: {self.time_left}s (+15s)")
+        else:
+            messagebox.showinfo("Toko", "Power-Up Ekstra Waktu habis! Anda dapat membelinya di Toko dengan koin.")
+
+    def run_timer(self):
+        if hasattr(self, 'lbl_timer') and self.lbl_timer.winfo_exists():
+            if self.time_left > 0:
+                self.time_left -= 1
+                color = ACCENT_RED if self.time_left <= 8 else ACCENT_GOLD
+                self.lbl_timer.configure(text=f"⏱️ Waktu: {self.time_left}s", fg=color)
+                self.timer_id = self.root.after(1000, self.run_timer)
+            else:
+                play_sound("wrong")
+                lives = self.data_mgr.user.get('lives', 5)
+                if lives > 1:
+                    self.data_mgr.user['lives'] = lives - 1
+                    self.data_mgr.save_user()
+                    self.refresh_header_stats()
+                    messagebox.showwarning("Waktu Habis", f"Waktu habis! Nyawa berkurang 1. Sisa nyawa: {self.data_mgr.user['lives']}.")
+                    self.time_left = 30
+                    self.run_timer()
+                else:
+                    messagebox.showerror("Gagal", "Nyawa Anda habis! Silakan berlatih menggunakan Flashcard atau beli nyawa di Toko.")
+                    self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id']))
+
+    def stop_timer(self):
+        if self.timer_id:
+            try:
+                self.root.after_cancel(self.timer_id)
+            except Exception:
+                pass
+            self.timer_id = None
+
+    def finish_simulator_stage(self):
+        self.stop_timer()
+        play_sound("victory")
+
+        earned_xp, earned_coins, new_unlocked = self.data_mgr.complete_stage(self.active_stage['id'], is_camera=True)
+        self.refresh_header_stats()
+
+        if self.active_stage['type'] == 'certificate':
+            self.show_graduation_certificate()
+        else:
+            msg = f"🎉 HEBAT! Anda berhasil menuntaskan {self.active_stage['title']} di Simulator Isyarat!\n\n"
+            msg += f"Hadiah yang didapat:\n"
+            msg += f"⚡ +{earned_xp} XP\n"
+            msg += f"🪙 +{earned_coins} Koin"
+            messagebox.showinfo("Tantangan Selesai!", msg)
+            self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id']))
+
+    def show_graduation_certificate(self):
+        cert_win = tk.Toplevel(self.root)
+        cert_win.title("🎓 SERTIFIKAT KELULUSAN RESMI DUOBISINDO")
+        cert_win.geometry("800x560")
+        cert_win.configure(bg="#0B132B")
+
+        cf = tk.Frame(cert_win, bg="#1C2541", highlightthickness=3, highlightbackground=ACCENT_GOLD, padx=40, pady=30)
+        cf.pack(fill="both", expand=True, padx=25, pady=25)
+
+        tk.Label(cf, text="🎓 SERTIFIKAT KELULUSAN RESMI 🎓", font=("Helvetica", 20, "bold"), fg=ACCENT_GOLD, bg="#1C2541").pack(pady=(0, 5))
+        tk.Label(cf, text="DuoBISINDO • Indonesian Sign Language Mastery", font=("Helvetica", 11), fg=TEXT_MUTED, bg="#1C2541").pack()
+
+        tk.Label(cf, text="Dengan bangga diberikan kepada:", font=("Helvetica", 11, "italic"), fg=TEXT_MAIN, bg="#1C2541").pack(pady=(25, 5))
+        tk.Label(cf, text=self.data_mgr.user.get('username', 'Siswa DASPRO'), font=("Helvetica", 26, "bold"), fg=ACCENT_GREEN, bg="#1C2541").pack(pady=(0, 15))
+
+        cert_text = (
+            "Atas keberhasilan menuntaskan seluruh 10 Level & 100 Stage Kurikulum Bahasa Isyarat Indonesia (BISINDO)\n"
+            "meliputi penguasaan abjad A-Z, angka, perkenalan, keluarga, aktivitas, percakapan natural,\n"
+            "serta lulus seluruh tantangan rekonstruksi gestur pada Simulator Isyarat Interaktif."
+        )
+        tk.Label(cf, text=cert_text, font=("Helvetica", 10), fg=TEXT_MAIN, bg="#1C2541", justify="center").pack(pady=10)
+
+        f_foot = tk.Frame(cf, bg="#1C2541")
+        f_foot.pack(side="bottom", fill="x", pady=(15, 0))
+        tk.Label(f_foot, text="Diterbitkan: 2026\nUniversitas Pendidikan Indonesia (UPI) Kampus Cibiru", font=("Helvetica", 9), fg=TEXT_MUTED, bg="#1C2541", justify="left").pack(side="left")
+        
+        btn_close = tk.Button(f_foot, text="Tutup & Rayakan! 🎊", font=("Helvetica", 11, "bold"), fg=TEXT_MAIN, bg=ACCENT_GOLD, bd=0, padx=20, pady=8, cursor="hand2", command=cert_win.destroy)
+        btn_close.pack(side="right")
+
+    # -------------------------------------------------------------
+    # 5. SCREEN: LABORATORIUM VIRTUAL HAND SIMULATOR (A-Z)
+    # -------------------------------------------------------------
+    def render_sandbox_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🖐️ Laboratorium Virtual Hand Simulator (A–Z)", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Pilih huruf untuk melihat dan bereksperimen dengan rekonstruksi geometris bentuk tangan!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        body_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        body_frame.pack(fill="both", expand=True, padx=35, pady=10)
+
+        # Canvas Simulator
+        sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=BORDER_COL)
+        sim_box.pack(side="left", fill="both", expand=True, padx=(0, 15))
+
+        self.sandbox_canvas = tk.Canvas(sim_box, bg="#0F172A", highlightthickness=0)
+        self.sandbox_canvas.pack(fill="both", expand=True)
+
+        # Kontrol Samping Kanan
+        ctrl_panel = tk.Frame(body_frame, bg=BG_CARD, width=380, highlightthickness=1, highlightbackground=BORDER_COL, padx=20, pady=20)
+        ctrl_panel.pack(side="right", fill="y")
+        ctrl_panel.pack_propagate(False)
+
+        tk.Label(ctrl_panel, text="PILIH HURUF ABJAD:", font=("Helvetica", 10, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        tk.Label(ctrl_panel, text="Klik huruf untuk memuat konfigurasinya:", font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w", pady=(2, 8))
+
+        # Grid huruf A-Z
+        btn_grid = tk.Frame(ctrl_panel, bg=BG_CARD)
+        btn_grid.pack(fill="x", pady=5)
+
+        row, col = 0, 0
+        self.sandbox_target = 'A'
+        self.letter_btns = {}
+
+        for char in sorted(ALL_LETTERS.keys()):
+            b = tk.Button(
+                btn_grid,
+                text=char,
+                font=("Helvetica", 9, "bold"),
+                width=3,
+                fg=TEXT_MAIN,
+                bg=BG_CARD_LIGHT if char != 'A' else ACCENT_GREEN,
+                bd=0,
+                cursor="hand2",
+                command=lambda c=char: self.select_sandbox_letter(c)
+            )
+            b.grid(row=row, column=col, padx=2, pady=2)
+            self.letter_btns[char] = b
+            col += 1
+            if col > 6:
+                col = 0
+                row += 1
+
+        # Info Box Huruf Terpilih
+        self.sb_info_box = tk.Frame(ctrl_panel, bg="#132338", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=12, pady=10)
+        self.sb_info_box.pack(fill="x", pady=15)
+
+        self.lbl_sb_title = tk.Label(self.sb_info_box, text="Huruf A", font=("Helvetica", 12, "bold"), fg=ACCENT_BLUE, bg="#132338")
+        self.lbl_sb_title.pack(anchor="w")
+        self.lbl_sb_desc = tk.Label(self.sb_info_box, text=ALL_LETTERS['A']['desc'], font=("Helvetica", 9), fg=TEXT_MAIN, bg="#132338", wraplength=330, justify="left")
+        self.lbl_sb_desc.pack(anchor="w", pady=(4, 4))
+        self.lbl_sb_tips = tk.Label(self.sb_info_box, text=f"💡 Tips: {ALL_LETTERS['A']['tips']}", font=("Helvetica", 8, "italic"), fg=ACCENT_GOLD, bg="#132338", wraplength=330, justify="left")
+        self.lbl_sb_tips.pack(anchor="w")
+
+        self.select_sandbox_letter('A')
+
+    def select_sandbox_letter(self, char):
+        self.sandbox_target = char
+        for c, btn in self.letter_btns.items():
+            btn.configure(bg=ACCENT_GREEN if c == char else BG_CARD_LIGHT)
+
+        info = ALL_LETTERS[char]
+        rule = POSE_RULES.get(char, {'hands': 1, 'index': 'lurus', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'tidak_ada'})
+
+        self.lbl_sb_title.configure(text=f"{info['title']} ({info['category']})")
+        self.lbl_sb_desc.configure(text=info['desc'])
+        self.lbl_sb_tips.configure(text=f"💡 Tips: {info['tips']}")
+
+        def _draw():
+            if hasattr(self, 'sandbox_canvas') and self.sandbox_canvas.winfo_exists():
+                w = self.sandbox_canvas.winfo_width() or 560
+                h = self.sandbox_canvas.winfo_height() or 480
+                HandCanvasRenderer.render(self.sandbox_canvas, w, h, rule['hands'], rule['index'], rule['thumb'], rule['others'], rule['contact'], is_success=True)
+
+        self.root.after(50, _draw)
+
+    # -------------------------------------------------------------
+    # 6. SCREEN: FLASHCARDS PROGRESIF
+    # -------------------------------------------------------------
+    def render_flashcards_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🃏 Flashcards Progresif BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Kartu terbuka bertahap seiring stage yang telah Anda selesaikan!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        # Tab Mode Switcher (Abjad A-Z vs Kosakata Tematik)
+        tab_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        tab_frame.pack(fill="x", padx=35, pady=(5, 10))
+
+        btn_let = tk.Button(tab_frame, text="Abjad A-Z", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=ACCENT_BLUE if self.fc_mode == 'letters' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('letters'))
+        btn_let.pack(side="left", padx=(0, 8))
+
+        btn_voc = tk.Button(tab_frame, text="Kosakata Tematik", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=ACCENT_PURPLE if self.fc_mode == 'vocab' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('vocab'))
+        btn_voc.pack(side="left")
+
+        # Container Card
+        self.fc_container = tk.Frame(self.content_area, bg=BG_DARK)
+        self.fc_container.pack(fill="both", expand=True, padx=35, pady=10)
+        self.render_current_flashcard()
+
+    def switch_fc_mode(self, mode):
+        self.fc_mode = mode
+        self.fc_idx = 0
+        self.fc_flipped = False
+        self.render_flashcards_screen()
+
+    def render_current_flashcard(self):
+        for w in self.fc_container.winfo_children():
+            w.destroy()
+
+        if self.fc_mode == 'letters':
+            unlocked = self.data_mgr.user.get('unlocked_letters', ['A', 'B', 'C', 'D', 'E'])
+            unlocked_sorted = sorted(list(set(unlocked)))
+            pool = [c for c in unlocked_sorted if c in ALL_LETTERS]
+        else:
+            pool = list(VOCAB_DATA.keys())
+
+        if not pool:
+            tk.Label(self.fc_container, text="Belum ada kartu yang terbuka. Selesaikan stage untuk membuka!", font=("Helvetica", 12), fg=TEXT_MUTED, bg=BG_DARK).pack(pady=40)
+            return
+
+        if self.fc_idx >= len(pool):
+            self.fc_idx = 0
+
+        key = pool[self.fc_idx]
+        is_letter = (self.fc_mode == 'letters')
+        info = ALL_LETTERS[key] if is_letter else VOCAB_DATA[key]
+
+        # Card
+        card = tk.Frame(self.fc_container, bg=BG_CARD, highlightthickness=2, highlightbackground=ACCENT_BLUE if is_letter else ACCENT_PURPLE, padx=40, pady=40)
+        card.pack(fill="both", expand=True)
+
+        tk.Label(card, text=f"Kartu {self.fc_idx + 1} dari {len(pool)}", font=("Helvetica", 10, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w")
+
+        if not self.fc_flipped:
+            # SISI DEPAN
+            tk.Label(card, text="[ SISI DEPAN • KLIK UNTUK MEMBALIK ]", font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w", pady=(5, 20))
+            disp_txt = info.get('title', key) if not is_letter else f"Huruf {key}"
+            tk.Label(card, text=disp_txt, font=("Helvetica", 48, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(expand=True)
+            tk.Label(card, text=f"Kategori: {info.get('category', info.get('cat', 'BISINDO'))}", font=("Helvetica", 12), fg=ACCENT_GOLD, bg=BG_CARD).pack(expand=True)
+        else:
+            # SISI BELAKANG
+            tk.Label(card, text="[ SISI BELAKANG • PENJELASAN BENTUK ISYARAT ]", font=("Helvetica", 9), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w", pady=(5, 10))
+            tk.Label(card, text=info.get('title', key), font=("Helvetica", 22, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w")
+
+            f_desc = tk.Frame(card, bg=BG_CARD)
+            f_desc.pack(fill="x", pady=10)
+            tk.Label(f_desc, text="🖐️ Deskripsi Bentuk:", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
+            tk.Label(f_desc, text=info.get('desc', '-'), font=("Helvetica", 11), fg=TEXT_MAIN, bg=BG_CARD, wraplength=700, justify="left").pack(anchor="w")
+
+            f_tips = tk.Frame(card, bg="#132338", padx=12, pady=10, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+            f_tips.pack(fill="x", pady=10)
+            tk.Label(f_tips, text="💡 Tips Kontak:", font=("Helvetica", 9, "bold"), fg=ACCENT_GOLD, bg="#132338").pack(anchor="w")
+            tk.Label(f_tips, text=info.get('tips', '-'), font=("Helvetica", 10), fg=TEXT_MAIN, bg="#132338", wraplength=680, justify="left").pack(anchor="w")
+
+        # Tombol Navigasi Bawah
+        bot_bar = tk.Frame(card, bg=BG_CARD)
+        bot_bar.pack(side="bottom", fill="x", pady=(20, 0))
+
+        btn_prev = tk.Button(bot_bar, text="◀ Sebelumnya", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=16, pady=8, cursor="hand2", command=self.prev_flashcard)
+        btn_prev.pack(side="left")
+
+        btn_flip = tk.Button(bot_bar, text="🔄 Balik Kartu", font=("Helvetica", 10, "bold"), fg=BG_DARK, bg=ACCENT_GOLD, bd=0, padx=22, pady=8, cursor="hand2", command=self.flip_flashcard)
+        btn_flip.pack(side="left", padx=15)
+
+        btn_next = tk.Button(bot_bar, text="Berikutnya ▶", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=16, pady=8, cursor="hand2", command=self.next_flashcard)
+        btn_next.pack(side="right")
+
+    def flip_flashcard(self):
+        self.fc_flipped = not self.fc_flipped
+        self.render_current_flashcard()
+
+    def next_flashcard(self):
+        self.fc_idx += 1
+        self.fc_flipped = False
+        self.render_current_flashcard()
+
+    def prev_flashcard(self):
+        self.fc_idx = max(0, self.fc_idx - 1)
+        self.fc_flipped = False
+        self.render_current_flashcard()
+
+    # -------------------------------------------------------------
+    # 7. SCREEN: TOKO POWER-UP
+    # -------------------------------------------------------------
+    def render_shop_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🏪 Toko Power-Up DuoBISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Gunakan koin hasil belajar untuk membeli item peningkat performa!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        body_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        body_frame.pack(fill="both", expand=True, padx=35, pady=10)
+
+        for key, item in SHOP_ITEMS.items():
+            qty = self.data_mgr.user['inventory'].get(key, 0)
+
+            card = tk.Frame(body_frame, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_COL, padx=20, pady=14)
+            card.pack(fill="x", pady=6)
+
+            tk.Label(card, text=item['icon'], font=("Helvetica", 24), bg=BG_CARD).pack(side="left", padx=(0, 15))
+
+            f_info = tk.Frame(card, bg=BG_CARD)
+            f_info.pack(side="left", fill="both", expand=True)
+
+            tk.Label(f_info, text=item['name'], font=("Helvetica", 12, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w")
+            tk.Label(f_info, text=item['desc'], font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w", pady=(2, 0))
+
+            f_act = tk.Frame(card, bg=BG_CARD)
+            f_act.pack(side="right")
+
+            tk.Label(f_act, text=f"Dimiliki: {qty}", font=("Helvetica", 9, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="e", pady=(0, 4))
+
+            btn_buy = tk.Button(
+                f_act,
+                text=f"Beli 🪙 {item['price']}",
+                font=("Helvetica", 10, "bold"),
+                fg=TEXT_MAIN,
+                bg=ACCENT_GOLD,
+                activebackground="#D97706",
+                bd=0,
+                padx=16,
+                pady=6,
+                cursor="hand2",
+                command=lambda k=key: self.buy_shop_item(k)
+            )
+            btn_buy.pack(anchor="e")
+
+    def buy_shop_item(self, item_key):
+        success, msg = self.data_mgr.buy_item(item_key)
+        if success:
+            play_sound("buy")
+            self.refresh_header_stats()
+            messagebox.showinfo("Toko", msg)
+            self.render_shop_screen()
+        else:
+            play_sound("wrong")
+            messagebox.showwarning("Toko", msg)
+
+    # -------------------------------------------------------------
+    # 8. SCREEN: LEADERBOARD (Peringkat Liga)
+    # -------------------------------------------------------------
+    def render_leaderboard_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🏆 Papan Peringkat • Liga Pelajar BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Tingkatkan XP dengan menyelesaikan stage untuk meraih peringkat teratas!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        body_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        body_frame.pack(fill="both", expand=True, padx=35, pady=10)
+
+        ranked = self.data_mgr.get_ranked_leaderboard()
+
+        for player in ranked:
+            is_me = (player['name'] == self.data_mgr.user['username'])
+            card_bg = "#1E2B37" if is_me else BG_CARD
+            card_bd = ACCENT_GREEN if is_me else BORDER_COL
+
+            card = tk.Frame(body_frame, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=20, pady=10)
+            card.pack(fill="x", pady=4)
+
+            # Rank Badge
+            rank_str = f"#{player['rank']}"
+            if player['rank'] == 1:
+                rank_str = "🥇 1"
+            elif player['rank'] == 2:
+                rank_str = "🥈 2"
+            elif player['rank'] == 3:
+                rank_str = "🥉 3"
+
+            tk.Label(card, text=rank_str, font=("Helvetica", 13, "bold"), fg=ACCENT_GOLD if player['rank'] <= 3 else TEXT_MUTED, bg=card_bg, width=5, anchor="w").pack(side="left")
+
+            tk.Label(card, text=player.get('avatar', '🧑‍💻'), font=("Helvetica", 16), bg=card_bg).pack(side="left", padx=8)
+
+            name_txt = f"{player['name']} (Anda)" if is_me else player['name']
+            tk.Label(card, text=name_txt, font=("Helvetica", 11, "bold" if is_me else "normal"), fg=ACCENT_GREEN if is_me else TEXT_MAIN, bg=card_bg).pack(side="left", padx=10)
+
+            # XP & Streak Kanan
+            tk.Label(card, text=f"🔥 {player['streak']} Hari", font=("Helvetica", 9), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=(20, 0))
+            tk.Label(card, text=f"⚡ {player['xp']} XP", font=("Helvetica", 11, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right")
+
+    # -------------------------------------------------------------
+    # 9. SCREEN: PENCAPAIAN (Achievements)
+    # -------------------------------------------------------------
+    def render_achievements_screen(self):
+        h_frame = tk.Frame(self.content_area, bg=BG_DARK)
+        h_frame.pack(fill="x", padx=35, pady=(20, 10))
+        tk.Label(h_frame, text="🎖️ Pencapaian & Lencana Penghargaan", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Selesaikan misi pencapaian untuk mengklaim koin hadiah!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        # Scrollable container
+        canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(self.content_area, orient="vertical", command=canvas.yview)
+        scroll_ach = tk.Frame(canvas, bg=BG_DARK)
+
+        scroll_ach.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=scroll_ach, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True, padx=(35, 0), pady=10)
+        scrollbar.pack(side="right", fill="y", padx=(0, 20), pady=10)
+
+        claimed = set(self.data_mgr.user.get('claimed_achievements', []))
+        eligible = set(self.data_mgr.check_achievements())
+
+        for key, ach in ACHIEVEMENTS.items():
+            is_claimed = (key in claimed)
+            can_claim = (key in eligible and not is_claimed)
+
+            card_bg = BG_CARD if (is_claimed or can_claim) else "#141B2D"
+            card_bd = ACCENT_GOLD if can_claim else (ACCENT_GREEN if is_claimed else "#242F42")
+
+            card = tk.Frame(scroll_ach, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=20, pady=12)
+            card.pack(fill="x", expand=True, pady=6)
+
+            tk.Label(card, text=ach['icon'], font=("Helvetica", 24), bg=card_bg).pack(side="left", padx=(0, 15))
+
+            f_info = tk.Frame(card, bg=card_bg)
+            f_info.pack(side="left", fill="both", expand=True)
+
+            tk.Label(f_info, text=ach['name'], font=("Helvetica", 11, "bold"), fg=TEXT_MAIN if (is_claimed or can_claim) else TEXT_MUTED, bg=card_bg).pack(anchor="w")
+            tk.Label(f_info, text=ach['desc'], font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(anchor="w", pady=(2, 0))
+
+            f_btn = tk.Frame(card, bg=card_bg)
+            f_btn.pack(side="right")
+
+            if is_claimed:
+                tk.Label(f_btn, text="✅ Diklaim", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack()
+            elif can_claim:
+                btn_cl = tk.Button(
+                    f_btn,
+                    text=f"Klaim 🪙 +{ach['reward_coins']}",
+                    font=("Helvetica", 9, "bold"),
+                    fg=TEXT_MAIN,
+                    bg=ACCENT_GOLD,
+                    bd=0,
+                    padx=14,
+                    pady=6,
+                    cursor="hand2",
+                    command=lambda k=key: self.claim_ach(k)
+                )
+                btn_cl.pack()
+            else:
+                tk.Label(f_btn, text=f"🪙 +{ach['reward_coins']}", font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack()
+
+    def claim_ach(self, ach_key):
+        coins = self.data_mgr.claim_achievement(ach_key)
+        if coins > 0:
+            play_sound("buy")
+            self.refresh_header_stats()
+            messagebox.showinfo("Pencapaian", f"Selamat! Anda berhasil mengklaim hadiah +{coins} Koin!")
+            self.render_achievements_screen()
+
+
+def main():
+    root = tk.Tk()
+    app = DuoBisindoApp(root)
+    root.mainloop()
+
+if __name__ == '__main__':
+    main()

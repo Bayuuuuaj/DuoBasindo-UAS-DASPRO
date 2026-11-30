@@ -1,7 +1,20 @@
-streamlit
-opencv-python
-mediapipe
-numpy
-pandas
-joblib
-scikit-learn
+# =============================================================================
+# DUOBASINDO - PROYEK AKHIR UAS PEMROGRAMAN DASAR (DASPRO)
+# Universitas Pendidikan Indonesia (UPI) Kampus Cibiru
+# =============================================================================
+#
+# APLIKASI INI MENGGUNAKAN 100% PURE PYTHON STANDARD LIBRARY!
+# Tidak memerlukan instalasi pustaka pihak ketiga (NO EXTERNAL PIP DEPENDENCIES).
+#
+# Modul bawaan Python yang digunakan:
+# - tkinter    : Antarmuka GUI dan Kanvas Vektor 2D Hand Simulator
+# - json       : Penyimpanan data progress belajar dan leaderboard
+# - random     : Pengacakan opsi kuis dan shuffle antrean guided practice
+# - datetime   : Manajemen timestamp streak, login harian, dan sertifikat
+# - winsound   : Efek audio feedback (benar/salah)
+#
+# Cukup jalankan dengan Python 3 bawaan:
+#   python app_duolingo.py
+# atau klik dua kali:
+#   run_duolingo.bat
+# =============================================================================
