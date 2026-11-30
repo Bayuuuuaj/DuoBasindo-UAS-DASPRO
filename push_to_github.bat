@@ -1,33 +1,32 @@
 @echo off
-title Push DuoBasindo ke GitHub
+title Push Update DuoBasindo ke GitHub
 cd /d "%~dp0"
 if exist "realtime-bisindo-classification" cd realtime-bisindo-classification
 
 echo ========================================================
-echo        UPLOAD DUOBASINDO KE REPOSITORY GITHUB ANDA
+echo        PUSH UPDATE DUOBASINDO KE GITHUB
+echo        Repo: https://github.com/Bayuuuuaj/DuoBasindo-UAS-DASPRO
 echo ========================================================
 echo.
-echo URL Remote Saat Ini:
-git remote -v
-echo.
-set /p REPO_URL="Masukkan URL Repository GitHub Anda (contoh: https://github.com/username/DuoBasindo.git): "
 
-if not "%REPO_URL%"=="" (
-    git remote set-url origin %REPO_URL%
-    echo Remote origin berhasil diubah ke: %REPO_URL%
+git add -A
+set /p COMMIT_MSG="Masukkan pesan update (kosongkan untuk default): "
+if "%COMMIT_MSG%"=="" set COMMIT_MSG=update: perbaikan dan pembaruan progres DuoBasindo
+
+git commit -m "%COMMIT_MSG%"
+echo.
+echo Mengunggah ke GitHub...
+git push origin main
+
+if %errorlevel% equ 0 (
     echo.
-    echo Sedang mengunggah proyek ke GitHub...
-    git push -u origin main
-    if %errorlevel% equ 0 (
-        echo.
-        echo [BERHASIL] Proyek DuoBasindo berhasil diupload ke GitHub!
-        echo Sekarang Anda bisa membagikan link repository tersebut ke dosen dan teman.
-    ) else (
-        echo.
-        echo [CATATAN] Jika diminta login, masukkan akun GitHub Anda di jendela browser yang muncul.
-    )
+    echo ========================================================
+    echo [BERHASIL] Update berhasil diunggah ke GitHub!
+    echo Link: https://github.com/Bayuuuuaj/DuoBasindo-UAS-DASPRO
+    echo ========================================================
 ) else (
-    echo Tidak ada URL yang dimasukkan.
+    echo.
+    echo [GAGAL] Terjadi kendala saat push ke GitHub.
 )
 
 echo.
