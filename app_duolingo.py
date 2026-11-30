@@ -61,9 +61,7 @@ def play_sound(sound_type="correct"):
             pass
     threading.Thread(target=_run, daemon=True).start()
 
-# -----------------------------------------------------------------------------
 # ENGINE GRAFIS VEKTOR 2D: SIMULATOR ISYARAT TANGAN (TKINTER CANVAS)
-# -----------------------------------------------------------------------------
 class HandCanvasRenderer:
     """Menggambar anatomi tangan geometris 2D murni menggunakan Tkinter Canvas."""
     @staticmethod
@@ -288,9 +286,7 @@ class DuoBisindoApp:
         # Buka screen pertama: Level Map
         self.show_screen("levels")
 
-    # -------------------------------------------------------------
     # HEADER BAR (Streak, Koin, XP, Nyawa & Profil Login)
-    # -------------------------------------------------------------
     def build_header(self):
         self.header = tk.Frame(self.root, bg=BG_CARD, height=64, highlightthickness=1, highlightbackground=BORDER_COL)
         self.header.pack(fill="x", side="top")
@@ -358,9 +354,7 @@ class DuoBisindoApp:
         f_lives.pack(side="left", padx=4)
         tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Helvetica", 10, "bold"), fg=ACCENT_RED, bg="#2D1A1F").pack()
 
-    # -------------------------------------------------------------
     # MAIN LAYOUT (Sidebar + Content View)
-    # -------------------------------------------------------------
     def build_main_layout(self):
         container = tk.Frame(self.root, bg=BG_DARK)
         container.pack(fill="both", expand=True)
@@ -452,9 +446,7 @@ class DuoBisindoApp:
         elif screen_name == "achievements":
             self.render_achievements_screen()
 
-    # -------------------------------------------------------------
     # 1. SCREEN: PETA 10 LEVEL KURIKULUM MASTER
-    # -------------------------------------------------------------
     def render_levels_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
@@ -533,9 +525,7 @@ class DuoBisindoApp:
             else:
                 tk.Label(right_frame, text="Selesaikan level sebelumnya", font=("Helvetica", 9, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(anchor="e")
 
-    # -------------------------------------------------------------
     # 2. DETAIL LEVEL (Menampilkan 10 Stage per Level)
-    # -------------------------------------------------------------
     def show_level_detail(self, level):
         for w in self.content_area.winfo_children():
             w.destroy()
@@ -622,9 +612,7 @@ class DuoBisindoApp:
             else:
                 tk.Label(right_f, text="Selesaikan stage sebelumnya", font=("Helvetica", 8, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(side="right")
 
-    # -------------------------------------------------------------
     # 3. STAGE LEARNING: TAHAP A (Materi) -> TAHAP B (Kuis Terbimbing)
-    # -------------------------------------------------------------
     def start_stage_quiz(self, stage):
         self.active_stage = stage
         items = stage.get('items', [])
@@ -854,9 +842,7 @@ class DuoBisindoApp:
         messagebox.showinfo("Stage Selesai!", msg)
         self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id']))
 
-    # -------------------------------------------------------------
     # 4. SIMULATOR REKONSTRUKSI ISYARAT (Interactive Hand Pose Builder)
-    # -------------------------------------------------------------
     def start_simulator_stage(self, stage):
         self.active_stage = stage
         self.target_letters = list(stage.get('camera_targets', ['A', 'B', 'C']))
@@ -1182,9 +1168,7 @@ class DuoBisindoApp:
         btn_close = tk.Button(f_foot, text="Tutup & Rayakan! 🎊", font=("Helvetica", 11, "bold"), fg=TEXT_MAIN, bg=ACCENT_GOLD, bd=0, padx=20, pady=8, cursor="hand2", command=cert_win.destroy)
         btn_close.pack(side="right")
 
-    # -------------------------------------------------------------
     # 5. SCREEN: LABORATORIUM VIRTUAL HAND SIMULATOR (A-Z)
-    # -------------------------------------------------------------
     def render_sandbox_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
@@ -1269,9 +1253,7 @@ class DuoBisindoApp:
 
         self.root.after(50, _draw)
 
-    # -------------------------------------------------------------
     # 6. SCREEN: FLASHCARDS PROGRESIF
-    # -------------------------------------------------------------
     def render_flashcards_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
@@ -1375,9 +1357,7 @@ class DuoBisindoApp:
         self.fc_flipped = False
         self.render_current_flashcard()
 
-    # -------------------------------------------------------------
     # 7. SCREEN: TOKO POWER-UP
-    # -------------------------------------------------------------
     def render_shop_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
@@ -1432,9 +1412,7 @@ class DuoBisindoApp:
             play_sound("wrong")
             messagebox.showwarning("Toko", msg)
 
-    # -------------------------------------------------------------
     # 8. SCREEN: LEADERBOARD (Peringkat Liga Lokal)
-    # -------------------------------------------------------------
     def render_leaderboard_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
@@ -1558,9 +1536,7 @@ class DuoBisindoApp:
             self.show_screen("leaderboard")
             messagebox.showinfo("Profil Berganti", f"Sekarang Anda aktif sebagai {username}!\nSeluruh progres dan perolehan XP akan tersimpan pada akun ini.")
 
-    # -------------------------------------------------------------
     # MODAL: DIALOG LOGIN & MANAJEMEN AKUN SISWA LOKAL
-    # -------------------------------------------------------------
     def show_login_dialog(self, initial_tab="select"):
         dialog = tk.Toplevel(self.root)
         dialog.title("🔑 Sistem Login & Manajemen Profil Siswa Lokal - DuoBISINDO")
@@ -1787,9 +1763,7 @@ class DuoBisindoApp:
         # Inisialisasi tab awal
         activate_tab(initial_tab)
 
-    # -------------------------------------------------------------
     # 9. SCREEN: PENCAPAIAN (Achievements)
-    # -------------------------------------------------------------
     def render_achievements_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))

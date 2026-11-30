@@ -18,9 +18,7 @@ USER_FILE = os.path.join(DATA_DIR, 'duo_user.json')
 LEADERBOARD_FILE = os.path.join(DATA_DIR, 'duo_leaderboard.json')
 LOCAL_USERS_FILE = os.path.join(DATA_DIR, 'duo_local_users.json')
 
-# -------------------------------------------------------------
 # 1. DATABASE 26 HURUF ABJAD BISINDO (A - Z)
-# -------------------------------------------------------------
 ALL_LETTERS = {
     'A': {
         'hands': 2,
@@ -206,9 +204,7 @@ ALL_LETTERS = {
     }
 }
 
-# -------------------------------------------------------------
 # 2. ATURAN REKONSTRUKSI ISYARAT (RULE-BASED PATTERN MATCHING)
-# -------------------------------------------------------------
 POSE_RULES = {
     'A': {'hands': 2, 'index': 'lurus', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'ujung_bertemu'},
     'B': {'hands': 2, 'index': 'melengkung', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'menempel'},
@@ -238,9 +234,7 @@ POSE_RULES = {
     'Z': {'hands': 1, 'index': 'lurus', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'tidak_ada'}
 }
 
-# -------------------------------------------------------------
 # 3. DATABASE KOSAKATA & ISYARAT TEMATIK (Level 2 - 10)
-# -------------------------------------------------------------
 VOCAB_DATA = {
     # Angka & Bilangan (Level 2)
     'ANGKA_1': {'title': 'Angka 1', 'desc': 'Jari telunjuk tegak ke atas, empat jari lainnya mengepal.', 'tips': 'Arahkan telunjuk tegak ke atas dengan mantap.', 'cat': 'Angka'},
@@ -314,9 +308,7 @@ VOCAB_DATA = {
     'SAMPAI_JUMPA': {'title': 'Sampai Jumpa Lagi', 'desc': 'Melambaikan tangan ke depan lalu membuat isyarat bertemu lagi.', 'tips': 'Lambaikan tangan ramah ke lawan bicara.', 'cat': 'Dialog'}
 }
 
-# -------------------------------------------------------------
 # 3. STRUKTUR 10 LEVEL KURIKULUM LENGKAP DUOBISINDO
-# -------------------------------------------------------------
 LEVELS = [
     {
         'id': 1,
@@ -430,9 +422,7 @@ LEVELS = [
     }
 ]
 
-# -------------------------------------------------------------
 # 4. DATABASE 100 STAGE LENGKAP (10 Stage per Level)
-# -------------------------------------------------------------
 def build_all_stages():
     stages = {}
 
@@ -641,9 +631,7 @@ def get_stage(stage_id):
 # Kompatibilitas mundur
 LESSONS = STAGES
 
-# -------------------------------------------------------------
 # 5. GENERATOR SOAL KUIS LATIHAN TERBIMBING
-# -------------------------------------------------------------
 def buat_sesi_soal(stage_id):
     stage = STAGES.get(stage_id)
     if not stage:
@@ -741,9 +729,7 @@ def buat_sesi_soal(stage_id):
     random.shuffle(questions)
     return questions[:7]
 
-# -------------------------------------------------------------
 # 6. SHOP ITEMS & ACHIEVEMENTS
-# -------------------------------------------------------------
 SHOP_ITEMS = {
     'hint': {
         'name': 'Super Hint',
@@ -845,9 +831,7 @@ ACHIEVEMENTS = {
     }
 }
 
-# -------------------------------------------------------------
 # 7. DATA MANAGER CLASS (User Progress, Persistence & Engine)
-# -------------------------------------------------------------
 class DuoDataManager:
     def __init__(self):
         self.local_users = self.load_local_users()
