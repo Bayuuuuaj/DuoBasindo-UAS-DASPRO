@@ -16,6 +16,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 USER_FILE = os.path.join(DATA_DIR, 'duo_user.json')
 LEADERBOARD_FILE = os.path.join(DATA_DIR, 'duo_leaderboard.json')
+LOCAL_USERS_FILE = os.path.join(DATA_DIR, 'duo_local_users.json')
 
 # -------------------------------------------------------------
 # 1. DATABASE 26 HURUF ABJAD BISINDO (A - Z)
@@ -849,36 +850,191 @@ ACHIEVEMENTS = {
 # -------------------------------------------------------------
 class DuoDataManager:
     def __init__(self):
+        self.local_users = self.load_local_users()
         self.user = self.load_user()
-        self.leaderboard = self.load_leaderboard()
+        self.leaderboard = self.get_ranked_leaderboard()
         self.update_streak()
 
+    def load_local_users(self):
+        if os.path.exists(LOCAL_USERS_FILE):
+            try:
+                with open(LOCAL_USERS_FILE, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    if isinstance(data, dict) and len(data) > 0:
+                        return data
+            except Exception:
+                pass
+
+        # Inisialisasi awal dengan akun lokal mahasiswa tim UPI Kampus Cibiru
+        users = {
+            'Bayu Ajie Julian': {
+                'username': 'Bayu Ajie Julian',
+                'nim': '2601877',
+                'role': 'Ketua Tim (UPI Cibiru)',
+                'avatar': '👑',
+                'xp': 280,
+                'coins': 190,
+                'streak': 5,
+                'lives': 5,
+                'last_active': datetime.date.today().isoformat(),
+                'current_level': 1,
+                'completed_levels': [],
+                'completed_stages': ['1.1', '1.2'],
+                'completed_lessons': ['1.1', '1.2'],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'inventory': {'hint': 3, 'time_extender': 2, 'double_coin': 1, 'streak_freeze': 1, 'extra_life': 2},
+                'claimed_achievements': ['first_lesson'],
+                'stats': {'stages_completed': 2, 'camera_tests_passed': 2, 'perfect_lessons': 1, 'items_bought': 1, 'total_levels_completed': 0}
+            },
+            'M. Shiddiq Ar Rasyid': {
+                'username': 'M. Shiddiq Ar Rasyid',
+                'nim': '2608515',
+                'role': 'Anggota Tim (UPI Cibiru)',
+                'avatar': '🧑‍💻',
+                'xp': 210,
+                'coins': 140,
+                'streak': 4,
+                'lives': 5,
+                'last_active': datetime.date.today().isoformat(),
+                'current_level': 1,
+                'completed_levels': [],
+                'completed_stages': ['1.1'],
+                'completed_lessons': ['1.1'],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'inventory': {'hint': 2, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 1, 'extra_life': 1},
+                'claimed_achievements': ['first_lesson'],
+                'stats': {'stages_completed': 1, 'camera_tests_passed': 1, 'perfect_lessons': 1, 'items_bought': 0, 'total_levels_completed': 0}
+            },
+            'Rafly Romadoni': {
+                'username': 'Rafly Romadoni',
+                'nim': '-',
+                'role': 'Anggota Tim (UPI Cibiru)',
+                'avatar': '🚀',
+                'xp': 175,
+                'coins': 110,
+                'streak': 3,
+                'lives': 4,
+                'last_active': datetime.date.today().isoformat(),
+                'current_level': 1,
+                'completed_levels': [],
+                'completed_stages': ['1.1'],
+                'completed_lessons': ['1.1'],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'inventory': {'hint': 2, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 0, 'extra_life': 1},
+                'claimed_achievements': ['first_lesson'],
+                'stats': {'stages_completed': 1, 'camera_tests_passed': 1, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
+            },
+            'Nabil Abinaya Sunarya': {
+                'username': 'Nabil Abinaya Sunarya',
+                'nim': '2604023',
+                'role': 'Anggota Tim (UPI Cibiru)',
+                'avatar': '🌟',
+                'xp': 150,
+                'coins': 95,
+                'streak': 2,
+                'lives': 5,
+                'last_active': datetime.date.today().isoformat(),
+                'current_level': 1,
+                'completed_levels': [],
+                'completed_stages': ['1.1'],
+                'completed_lessons': ['1.1'],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'inventory': {'hint': 1, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 0, 'extra_life': 0},
+                'claimed_achievements': [],
+                'stats': {'stages_completed': 1, 'camera_tests_passed': 1, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
+            },
+            'Kaysa Sorayya Elfaiza': {
+                'username': 'Kaysa Sorayya Elfaiza',
+                'nim': '2605823',
+                'role': 'Anggota Tim (UPI Cibiru)',
+                'avatar': '🦊',
+                'xp': 130,
+                'coins': 90,
+                'streak': 2,
+                'lives': 5,
+                'last_active': datetime.date.today().isoformat(),
+                'current_level': 1,
+                'completed_levels': [],
+                'completed_stages': [],
+                'completed_lessons': [],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'inventory': {'hint': 1, 'time_extender': 0, 'double_coin': 0, 'streak_freeze': 0, 'extra_life': 0},
+                'claimed_achievements': [],
+                'stats': {'stages_completed': 0, 'camera_tests_passed': 0, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
+            }
+        }
+        self.save_local_users(users)
+        return users
+
+    def save_local_users(self, users=None):
+        if users is not None:
+            self.local_users = users
+        with open(LOCAL_USERS_FILE, 'w', encoding='utf-8') as f:
+            json.dump(self.local_users, f, indent=2, ensure_ascii=False)
+
     def load_user(self):
+        active_name = None
         if os.path.exists(USER_FILE):
             try:
                 with open(USER_FILE, 'r', encoding='utf-8') as f:
                     u = json.load(f)
-                    if 'unlocked_letters' not in u:
-                        u['unlocked_letters'] = ['A', 'B', 'C', 'D', 'E']
-                    if 'completed_stages' not in u:
-                        u['completed_stages'] = u.get('completed_lessons', [])
-                    if 'completed_lessons' not in u:
-                        u['completed_lessons'] = u['completed_stages']
-                    if 'stats' not in u:
-                        u['stats'] = {}
-                    if 'stages_completed' not in u['stats']:
-                        u['stats']['stages_completed'] = u['stats'].get('lessons_completed', 0)
-                    if 'camera_tests_passed' not in u['stats']:
-                        u['stats']['camera_tests_passed'] = u['stats'].get('total_signs_passed', 0)
-                    return u
+                    active_name = u.get('username')
             except Exception:
                 pass
 
-        default_user = {
-            'username': 'Siswa DASPRO',
-            'xp': 120,
-            'coins': 80,
-            'streak': 3,
+        if active_name and active_name in self.local_users:
+            self.user = self.local_users[active_name]
+        elif 'Bayu Ajie Julian' in self.local_users:
+            self.user = self.local_users['Bayu Ajie Julian']
+        else:
+            first_key = list(self.local_users.keys())[0]
+            self.user = self.local_users[first_key]
+
+        # Validasi struktur profil
+        if 'completed_stages' not in self.user:
+            self.user['completed_stages'] = self.user.get('completed_lessons', [])
+        if 'unlocked_letters' not in self.user:
+            self.user['unlocked_letters'] = ['A', 'B', 'C', 'D', 'E']
+        if 'inventory' not in self.user:
+            self.user['inventory'] = {'hint': 2, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 1, 'extra_life': 1}
+        if 'stats' not in self.user:
+            self.user['stats'] = {'stages_completed': 0, 'camera_tests_passed': 0, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
+
+        self.save_user()
+        return self.user
+
+    def save_user(self, user=None):
+        if user is not None:
+            self.user = user
+        if 'username' in self.user:
+            self.local_users[self.user['username']] = self.user
+            self.save_local_users()
+        with open(USER_FILE, 'w', encoding='utf-8') as f:
+            json.dump(self.user, f, indent=2, ensure_ascii=False)
+
+    def switch_user(self, username):
+        if username in self.local_users:
+            self.user = self.local_users[username]
+            self.update_streak()
+            self.save_user()
+            return True, f"Berhasil masuk sebagai {username}"
+        return False, "Pengguna tidak ditemukan di perangkat ini."
+
+    def create_user(self, username, avatar='🧑‍💻', nim=''):
+        username = username.strip()
+        if not username:
+            return False, "Nama pengguna tidak boleh kosong!"
+        if username in self.local_users:
+            return False, f"Pengguna '{username}' sudah terdaftar di perangkat ini!"
+
+        new_u = {
+            'username': username,
+            'nim': nim.strip(),
+            'role': 'Siswa Lokal',
+            'avatar': avatar,
+            'xp': 50,
+            'coins': 100,
+            'streak': 1,
             'lives': 5,
             'last_active': datetime.date.today().isoformat(),
             'current_level': 1,
@@ -902,40 +1058,28 @@ class DuoDataManager:
                 'total_levels_completed': 0
             }
         }
-        self.save_user(default_user)
-        return default_user
+        self.local_users[username] = new_u
+        self.save_local_users()
+        self.switch_user(username)
+        return True, f"Akun '{username}' berhasil dibuat dan langsung aktif!"
 
-    def save_user(self, user=None):
-        if user is not None:
-            self.user = user
-        with open(USER_FILE, 'w', encoding='utf-8') as f:
-            json.dump(self.user, f, indent=2, ensure_ascii=False)
+    def delete_user(self, username):
+        if len(self.local_users) <= 1:
+            return False, "Minimal harus ada satu akun di perangkat."
+        if username in self.local_users:
+            del self.local_users[username]
+            if self.user.get('username') == username:
+                self.switch_user(list(self.local_users.keys())[0])
+            self.save_local_users()
+            return True, f"Akun '{username}' telah dihapus."
+        return False, "Pengguna tidak ditemukan."
 
     def load_leaderboard(self):
-        if os.path.exists(LEADERBOARD_FILE):
-            try:
-                with open(LEADERBOARD_FILE, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except Exception:
-                pass
-
-        default_board = [
-            {'name': 'Krisna Santosa', 'xp': 950, 'streak': 8, 'avatar': '🧑‍💻', 'rank': 1},
-            {'name': 'Budi Pratama', 'xp': 780, 'streak': 6, 'avatar': '👦', 'rank': 2},
-            {'name': 'Siti Rahmawati', 'xp': 690, 'streak': 5, 'avatar': '👧', 'rank': 3},
-            {'name': 'Ahmad Fauzi', 'xp': 540, 'streak': 3, 'avatar': '👨', 'rank': 4},
-            {'name': 'Dewi Lestari', 'xp': 420, 'streak': 2, 'avatar': '👩', 'rank': 5},
-            {'name': 'Rian Hidayat', 'xp': 310, 'streak': 1, 'avatar': '🧑', 'rank': 6},
-            {'name': 'Maya Anggraini', 'xp': 230, 'streak': 2, 'avatar': '👱‍♀️', 'rank': 7}
-        ]
-        self.save_leaderboard(default_board)
-        return default_board
+        return self.get_ranked_leaderboard()
 
     def save_leaderboard(self, board=None):
-        if board is not None:
-            self.leaderboard = board
         with open(LEADERBOARD_FILE, 'w', encoding='utf-8') as f:
-            json.dump(self.leaderboard, f, indent=2, ensure_ascii=False)
+            json.dump(self.get_ranked_leaderboard(), f, indent=2, ensure_ascii=False)
 
     def update_streak(self):
         today = datetime.date.today().isoformat()
@@ -947,7 +1091,7 @@ class DuoDataManager:
             if diff == 1:
                 self.user['streak'] += 1
             elif diff > 1:
-                if self.user['inventory'].get('streak_freeze', 0) > 0:
+                if self.user.get('inventory', {}).get('streak_freeze', 0) > 0:
                     self.user['inventory']['streak_freeze'] -= 1
                 else:
                     self.user['streak'] = 1
@@ -955,18 +1099,27 @@ class DuoDataManager:
             self.save_user()
 
     def get_ranked_leaderboard(self):
-        board = [p for p in self.leaderboard if p['name'] != self.user['username']]
-        board.append({
-            'name': self.user['username'],
-            'xp': self.user['xp'],
-            'streak': self.user['streak'],
-            'avatar': '⭐',
-            'is_user': True
-        })
-        board.sort(key=lambda x: x['xp'], reverse=True)
-        for idx, p in enumerate(board):
-            p['rank'] = idx + 1
-        return board
+        sorted_users = sorted(
+            self.local_users.values(),
+            key=lambda x: (x.get('xp', 0), x.get('streak', 0)),
+            reverse=True
+        )
+        ranked = []
+        for idx, u in enumerate(sorted_users):
+            is_me = (u.get('username') == self.user.get('username'))
+            ranked.append({
+                'name': u.get('username', 'Pengguna'),
+                'username': u.get('username', 'Pengguna'),
+                'xp': u.get('xp', 0),
+                'streak': u.get('streak', 1),
+                'avatar': u.get('avatar', '🧑‍💻'),
+                'role': u.get('role', 'Siswa'),
+                'nim': u.get('nim', ''),
+                'stages_completed': len(u.get('completed_stages', [])),
+                'rank': idx + 1,
+                'is_user': is_me
+            })
+        return ranked
 
     def complete_stage(self, stage_id, is_perfect=False, use_booster=False, is_camera=False):
         stage = STAGES.get(stage_id)

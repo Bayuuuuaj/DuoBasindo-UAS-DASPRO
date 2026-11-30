@@ -1,0 +1,248 @@
+{
+  "Bayu Ajie Julian": {
+    "username": "Bayu Ajie Julian",
+    "nim": "2601877",
+    "role": "Ketua Tim (UPI Cibiru)",
+    "avatar": "👑",
+    "xp": 280,
+    "coins": 190,
+    "streak": 5,
+    "lives": 5,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [
+      "1.1",
+      "1.2"
+    ],
+    "completed_lessons": [
+      "1.1",
+      "1.2"
+    ],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 3,
+      "time_extender": 2,
+      "double_coin": 1,
+      "streak_freeze": 1,
+      "extra_life": 2
+    },
+    "claimed_achievements": [
+      "first_lesson"
+    ],
+    "stats": {
+      "stages_completed": 2,
+      "camera_tests_passed": 2,
+      "perfect_lessons": 1,
+      "items_bought": 1,
+      "total_levels_completed": 0
+    }
+  },
+  "M. Shiddiq Ar Rasyid": {
+    "username": "M. Shiddiq Ar Rasyid",
+    "nim": "2608515",
+    "role": "Anggota Tim (UPI Cibiru)",
+    "avatar": "🧑‍💻",
+    "xp": 210,
+    "coins": 140,
+    "streak": 4,
+    "lives": 5,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [
+      "1.1"
+    ],
+    "completed_lessons": [
+      "1.1"
+    ],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 2,
+      "time_extender": 1,
+      "double_coin": 0,
+      "streak_freeze": 1,
+      "extra_life": 1
+    },
+    "claimed_achievements": [
+      "first_lesson"
+    ],
+    "stats": {
+      "stages_completed": 1,
+      "camera_tests_passed": 1,
+      "perfect_lessons": 1,
+      "items_bought": 0,
+      "total_levels_completed": 0
+    }
+  },
+  "Rafly Romadoni": {
+    "username": "Rafly Romadoni",
+    "nim": "-",
+    "role": "Anggota Tim (UPI Cibiru)",
+    "avatar": "🚀",
+    "xp": 175,
+    "coins": 110,
+    "streak": 3,
+    "lives": 4,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [
+      "1.1"
+    ],
+    "completed_lessons": [
+      "1.1"
+    ],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 2,
+      "time_extender": 1,
+      "double_coin": 0,
+      "streak_freeze": 0,
+      "extra_life": 1
+    },
+    "claimed_achievements": [
+      "first_lesson"
+    ],
+    "stats": {
+      "stages_completed": 1,
+      "camera_tests_passed": 1,
+      "perfect_lessons": 0,
+      "items_bought": 0,
+      "total_levels_completed": 0
+    }
+  },
+  "Nabil Abinaya Sunarya": {
+    "username": "Nabil Abinaya Sunarya",
+    "nim": "2604023",
+    "role": "Anggota Tim (UPI Cibiru)",
+    "avatar": "🌟",
+    "xp": 150,
+    "coins": 95,
+    "streak": 2,
+    "lives": 5,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [
+      "1.1"
+    ],
+    "completed_lessons": [
+      "1.1"
+    ],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 1,
+      "time_extender": 1,
+      "double_coin": 0,
+      "streak_freeze": 0,
+      "extra_life": 0
+    },
+    "claimed_achievements": [],
+    "stats": {
+      "stages_completed": 1,
+      "camera_tests_passed": 1,
+      "perfect_lessons": 0,
+      "items_bought": 0,
+      "total_levels_completed": 0
+    }
+  },
+  "Kaysa Sorayya Elfaiza": {
+    "username": "Kaysa Sorayya Elfaiza",
+    "nim": "2605823",
+    "role": "Anggota Tim (UPI Cibiru)",
+    "avatar": "🦊",
+    "xp": 130,
+    "coins": 90,
+    "streak": 2,
+    "lives": 5,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [],
+    "completed_lessons": [],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 1,
+      "time_extender": 0,
+      "double_coin": 0,
+      "streak_freeze": 0,
+      "extra_life": 0
+    },
+    "claimed_achievements": [],
+    "stats": {
+      "stages_completed": 0,
+      "camera_tests_passed": 0,
+      "perfect_lessons": 0,
+      "items_bought": 0,
+      "total_levels_completed": 0
+    }
+  },
+  "Dosen Penguji DASPRO": {
+    "username": "Dosen Penguji DASPRO",
+    "nim": "DOSEN-001",
+    "role": "Siswa Lokal",
+    "avatar": "🎓",
+    "xp": 550,
+    "coins": 100,
+    "streak": 1,
+    "lives": 5,
+    "last_active": "2026-11-30",
+    "current_level": 1,
+    "completed_levels": [],
+    "completed_stages": [],
+    "completed_lessons": [],
+    "unlocked_letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "inventory": {
+      "hint": 2,
+      "time_extender": 1,
+      "double_coin": 0,
+      "streak_freeze": 1,
+      "extra_life": 1
+    },
+    "claimed_achievements": [],
+    "stats": {
+      "stages_completed": 0,
+      "camera_tests_passed": 0,
+      "perfect_lessons": 0,
+      "items_bought": 0,
+      "total_levels_completed": 0
+    }
+  }
+}

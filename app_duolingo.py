@@ -30,7 +30,8 @@ BG_DARK = "#0B0F19"       # Deep background
 BG_CARD = "#1E293B"       # Slate card
 BG_CARD_LIGHT = "#334155" # Lighter card
 BORDER_COL = "#475569"    # Borders
-ACCENT_GREEN = "#10B981"  # Emerald / Duolingo Green
+ACCENT_GREEN = "#10B981"       # Emerald / Duolingo Green
+ACCENT_GREEN_DARK = "#059669"  # Darker green for active states
 ACCENT_GOLD = "#F59E0B"   # Coin Gold
 ACCENT_FLAME = "#FF6B00"  # Streak Flame
 ACCENT_BLUE = "#38BDF8"   # Sky Blue / XP
@@ -278,6 +279,8 @@ class DuoBisindoApp:
         self.fc_flipped = False
         self.fc_mode = 'letters'
 
+        self.current_screen_name = "levels"
+
         # Build UI
         self.build_header()
         self.build_main_layout()
@@ -286,7 +289,7 @@ class DuoBisindoApp:
         self.show_screen("levels")
 
     # -------------------------------------------------------------
-    # HEADER BAR (Streak, Koin, XP, Nyawa)
+    # HEADER BAR (Streak, Koin, XP, Nyawa & Profil Login)
     # -------------------------------------------------------------
     def build_header(self):
         self.header = tk.Frame(self.root, bg=BG_CARD, height=64, highlightthickness=1, highlightbackground=BORDER_COL)
@@ -295,41 +298,65 @@ class DuoBisindoApp:
 
         # Logo & App Title
         f_logo = tk.Frame(self.header, bg=BG_CARD)
-        f_logo.pack(side="left", padx=20)
+        f_logo.pack(side="left", padx=16)
         tk.Label(f_logo, text="🦉", font=("Helvetica", 22), bg=BG_CARD).pack(side="left")
-        tk.Label(f_logo, text="DuoBISINDO", font=("Helvetica", 16, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(side="left", padx=8)
+        tk.Label(f_logo, text="DuoBISINDO", font=("Helvetica", 15, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(side="left", padx=6)
         tk.Label(f_logo, text="DASPRO 2026", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(side="left")
+
+        # Tombol Profil / Login Aktif di Header (Tengah-Kiri)
+        self.profile_btn_frame = tk.Frame(self.header, bg="#132338", padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE, cursor="hand2")
+        self.profile_btn_frame.pack(side="left", padx=15)
+        self.profile_btn_frame.bind("<Button-1>", lambda e: self.show_login_dialog())
+
+        self.lbl_profile_avatar = tk.Label(self.profile_btn_frame, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Helvetica", 13), bg="#132338")
+        self.lbl_profile_avatar.pack(side="left")
+        self.lbl_profile_avatar.bind("<Button-1>", lambda e: self.show_login_dialog())
+
+        self.lbl_profile_name = tk.Label(self.profile_btn_frame, text=f" {self.data_mgr.user.get('username', 'User')} ", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg="#132338")
+        self.lbl_profile_name.pack(side="left")
+        self.lbl_profile_name.bind("<Button-1>", lambda e: self.show_login_dialog())
+
+        btn_switch = tk.Button(self.profile_btn_frame, text="🔑 Ganti / Login", font=("Helvetica", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD, bd=0, padx=6, pady=2, cursor="hand2", command=self.show_login_dialog)
+        btn_switch.pack(side="left", padx=(6, 0))
 
         # Status Bar Stats (Kanan)
         self.stats_frame = tk.Frame(self.header, bg=BG_CARD)
-        self.stats_frame.pack(side="right", padx=20)
+        self.stats_frame.pack(side="right", padx=16)
         self.refresh_header_stats()
 
     def refresh_header_stats(self):
+        u = self.data_mgr.user
+        if hasattr(self, 'lbl_profile_avatar') and self.lbl_profile_avatar.winfo_exists():
+            self.lbl_profile_avatar.configure(text=u.get('avatar', '🧑‍💻'))
+        if hasattr(self, 'lbl_profile_name') and self.lbl_profile_name.winfo_exists():
+            self.lbl_profile_name.configure(text=f" {u.get('username', 'User')} ")
+        if hasattr(self, 'lbl_sb_avatar') and self.lbl_sb_avatar.winfo_exists():
+            self.lbl_sb_avatar.configure(text=u.get('avatar', '🧑‍💻'))
+        if hasattr(self, 'lbl_sb_name') and self.lbl_sb_name.winfo_exists():
+            self.lbl_sb_name.configure(text=u.get('username', 'User'))
+
         for w in self.stats_frame.winfo_children():
             w.destroy()
 
-        u = self.data_mgr.user
-
         # Streak
-        f_streak = tk.Frame(self.stats_frame, bg="#2A1B12", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_FLAME)
-        f_streak.pack(side="left", padx=6)
-        tk.Label(f_streak, text=f"🔥 {u['streak']} Hari", font=("Helvetica", 11, "bold"), fg=ACCENT_FLAME, bg="#2A1B12").pack()
+        f_streak = tk.Frame(self.stats_frame, bg="#2A1B12", padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_FLAME)
+        f_streak.pack(side="left", padx=4)
+        tk.Label(f_streak, text=f"🔥 {u.get('streak', 1)} Hari", font=("Helvetica", 10, "bold"), fg=ACCENT_FLAME, bg="#2A1B12").pack()
 
         # Koin
-        f_coins = tk.Frame(self.stats_frame, bg="#2B2412", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_GOLD)
-        f_coins.pack(side="left", padx=6)
-        tk.Label(f_coins, text=f"🪙 {u['coins']}", font=("Helvetica", 11, "bold"), fg=ACCENT_GOLD, bg="#2B2412").pack()
+        f_coins = tk.Frame(self.stats_frame, bg="#2B2412", padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_GOLD)
+        f_coins.pack(side="left", padx=4)
+        tk.Label(f_coins, text=f"🪙 {u.get('coins', 0)}", font=("Helvetica", 10, "bold"), fg=ACCENT_GOLD, bg="#2B2412").pack()
 
         # XP
-        f_xp = tk.Frame(self.stats_frame, bg="#132338", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE)
-        f_xp.pack(side="left", padx=6)
-        tk.Label(f_xp, text=f"⚡ {u['xp']} XP", font=("Helvetica", 11, "bold"), fg=ACCENT_BLUE, bg="#132338").pack()
+        f_xp = tk.Frame(self.stats_frame, bg="#132338", padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+        f_xp.pack(side="left", padx=4)
+        tk.Label(f_xp, text=f"⚡ {u.get('xp', 0)} XP", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg="#132338").pack()
 
         # Nyawa / Lives
-        f_lives = tk.Frame(self.stats_frame, bg="#2D1A1F", padx=12, pady=4, highlightthickness=1, highlightbackground=ACCENT_RED)
-        f_lives.pack(side="left", padx=6)
-        tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Helvetica", 11, "bold"), fg=ACCENT_RED, bg="#2D1A1F").pack()
+        f_lives = tk.Frame(self.stats_frame, bg="#2D1A1F", padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_RED)
+        f_lives.pack(side="left", padx=4)
+        tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Helvetica", 10, "bold"), fg=ACCENT_RED, bg="#2D1A1F").pack()
 
     # -------------------------------------------------------------
     # MAIN LAYOUT (Sidebar + Content View)
@@ -374,9 +401,23 @@ class DuoBisindoApp:
             btn.pack(fill="x", padx=10, pady=3)
             self.nav_buttons[key] = btn
 
+        # Profile footer sidebar
+        self.sidebar_profile = tk.Frame(self.sidebar, bg=BG_CARD_LIGHT, padx=10, pady=8, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.sidebar_profile.pack(side="bottom", fill="x", padx=10, pady=(0, 6))
+
+        sp_top = tk.Frame(self.sidebar_profile, bg=BG_CARD_LIGHT)
+        sp_top.pack(fill="x")
+        self.lbl_sb_avatar = tk.Label(sp_top, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Helvetica", 12), bg=BG_CARD_LIGHT)
+        self.lbl_sb_avatar.pack(side="left")
+        self.lbl_sb_name = tk.Label(sp_top, text=self.data_mgr.user.get('username', 'Siswa'), font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, anchor="w")
+        self.lbl_sb_name.pack(side="left", padx=5)
+
+        btn_sb_login = tk.Button(self.sidebar_profile, text="🔑 Ganti / Tambah Siswa", font=("Helvetica", 8, "bold"), fg=ACCENT_GREEN, bg=BG_DARK, bd=0, pady=3, cursor="hand2", command=self.show_login_dialog)
+        btn_sb_login.pack(fill="x", pady=(4, 0))
+
         # Info footer sidebar
         f_info = tk.Frame(self.sidebar, bg=BG_CARD)
-        f_info.pack(side="bottom", fill="x", padx=15, pady=20)
+        f_info.pack(side="bottom", fill="x", padx=15, pady=(8, 4))
         tk.Label(f_info, text="UPI Kampus Cibiru", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack()
         tk.Label(f_info, text="Pure Python Standard Library", font=("Helvetica", 8), fg=ACCENT_GREEN, bg=BG_CARD).pack()
 
@@ -386,6 +427,7 @@ class DuoBisindoApp:
 
     def show_screen(self, screen_name):
         self.stop_timer()
+        self.current_screen_name = screen_name
 
         # Update style tombol aktif
         for key, btn in self.nav_buttons.items():
@@ -1391,26 +1433,72 @@ class DuoBisindoApp:
             messagebox.showwarning("Toko", msg)
 
     # -------------------------------------------------------------
-    # 8. SCREEN: LEADERBOARD (Peringkat Liga)
+    # 8. SCREEN: LEADERBOARD (Peringkat Liga Lokal)
     # -------------------------------------------------------------
     def render_leaderboard_screen(self):
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🏆 Papan Peringkat • Liga Pelajar BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Tingkatkan XP dengan menyelesaikan stage untuk meraih peringkat teratas!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
 
-        body_frame = tk.Frame(self.content_area, bg=BG_DARK)
-        body_frame.pack(fill="both", expand=True, padx=35, pady=10)
+        top_h = tk.Frame(h_frame, bg=BG_DARK)
+        top_h.pack(fill="x")
+
+        tk.Label(top_h, text="🏆 Papan Peringkat Lokal • Liga Siswa (Perangkat Ini)", font=("Helvetica", 17, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(side="left")
+
+        btn_act_frame = tk.Frame(top_h, bg=BG_DARK)
+        btn_act_frame.pack(side="right")
+
+        btn_add_user = tk.Button(
+            btn_act_frame,
+            text="➕ Tambah Siswa Baru",
+            font=("Helvetica", 9, "bold"),
+            fg="#FFFFFF",
+            bg=ACCENT_GREEN,
+            bd=0,
+            padx=12,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self.show_login_dialog(initial_tab="create")
+        )
+        btn_add_user.pack(side="left", padx=5)
+
+        btn_switch = tk.Button(
+            btn_act_frame,
+            text="🔄 Ganti Akun / Login",
+            font=("Helvetica", 9, "bold"),
+            fg=TEXT_MAIN,
+            bg=BG_CARD_LIGHT,
+            bd=0,
+            padx=12,
+            pady=6,
+            cursor="hand2",
+            command=lambda: self.show_login_dialog(initial_tab="select")
+        )
+        btn_switch.pack(side="left")
+
+        sub_txt = "Peringkat dihitung secara otomatis dari seluruh akun siswa lokal yang terdaftar di perangkat ini. Selesaikan stage untuk menaikkan peringkat!"
+        tk.Label(h_frame, text=sub_txt, font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w", pady=(4, 0))
+
+        # Scrollable container for players
+        canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(self.content_area, orient="vertical", command=canvas.yview)
+        body_frame = tk.Frame(canvas, bg=BG_DARK)
+
+        body_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=body_frame, anchor="nw", width=880)
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True, padx=(35, 0), pady=10)
+        scrollbar.pack(side="right", fill="y", padx=(0, 20), pady=10)
 
         ranked = self.data_mgr.get_ranked_leaderboard()
 
         for player in ranked:
             is_me = (player['name'] == self.data_mgr.user['username'])
-            card_bg = "#1E2B37" if is_me else BG_CARD
+            card_bg = "#1A2E26" if is_me else BG_CARD
             card_bd = ACCENT_GREEN if is_me else BORDER_COL
 
-            card = tk.Frame(body_frame, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=20, pady=10)
-            card.pack(fill="x", pady=4)
+            card = tk.Frame(body_frame, bg=card_bg, highlightthickness=2 if is_me else 1, highlightbackground=card_bd, padx=20, pady=12)
+            card.pack(fill="x", pady=5)
 
             # Rank Badge
             rank_str = f"#{player['rank']}"
@@ -1423,14 +1511,281 @@ class DuoBisindoApp:
 
             tk.Label(card, text=rank_str, font=("Helvetica", 13, "bold"), fg=ACCENT_GOLD if player['rank'] <= 3 else TEXT_MUTED, bg=card_bg, width=5, anchor="w").pack(side="left")
 
-            tk.Label(card, text=player.get('avatar', '🧑‍💻'), font=("Helvetica", 16), bg=card_bg).pack(side="left", padx=8)
+            # Avatar
+            tk.Label(card, text=player.get('avatar', '🧑‍💻'), font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=8)
 
-            name_txt = f"{player['name']} (Anda)" if is_me else player['name']
-            tk.Label(card, text=name_txt, font=("Helvetica", 11, "bold" if is_me else "normal"), fg=ACCENT_GREEN if is_me else TEXT_MAIN, bg=card_bg).pack(side="left", padx=10)
+            # Name and Role
+            f_names = tk.Frame(card, bg=card_bg)
+            f_names.pack(side="left", padx=10)
 
-            # XP & Streak Kanan
-            tk.Label(card, text=f"🔥 {player['streak']} Hari", font=("Helvetica", 9), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=(20, 0))
-            tk.Label(card, text=f"⚡ {player['xp']} XP", font=("Helvetica", 11, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right")
+            name_title = f"{player['name']}  ★ (Akun Anda)" if is_me else player['name']
+            tk.Label(f_names, text=name_title, font=("Helvetica", 11, "bold" if is_me else "normal"), fg=ACCENT_GREEN if is_me else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
+
+            detail_role = player.get('role', 'Siswa Lokal')
+            if player.get('nim') and player['nim'] != '-':
+                detail_role += f" • NIM: {player['nim']}"
+            tk.Label(f_names, text=detail_role, font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
+
+            # Kanan: Quick Switch Button jika bukan user aktif
+            if not is_me:
+                btn_quick = tk.Button(
+                    card,
+                    text="Masuk Akun Ini →",
+                    font=("Helvetica", 8, "bold"),
+                    fg="#FFFFFF",
+                    bg=BG_CARD_LIGHT,
+                    activebackground=ACCENT_BLUE,
+                    bd=0,
+                    padx=10,
+                    pady=4,
+                    cursor="hand2",
+                    command=lambda u=player['name']: self.quick_switch_user(u)
+                )
+                btn_quick.pack(side="right", padx=(15, 0))
+            else:
+                tk.Label(card, text="✓ Aktif", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=(15, 0))
+
+            # XP & Streak & Stages
+            tk.Label(card, text=f"⚡ {player['xp']} XP", font=("Helvetica", 12, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=12)
+            tk.Label(card, text=f"🔥 {player['streak']} Hari", font=("Helvetica", 9, "bold"), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=12)
+            tk.Label(card, text=f"📚 {player.get('stages_completed', 0)} Stage", font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(side="right", padx=10)
+
+    def quick_switch_user(self, username):
+        ok, msg = self.data_mgr.switch_user(username)
+        if ok:
+            play_sound("buy")
+            self.refresh_header_stats()
+            self.show_screen("leaderboard")
+            messagebox.showinfo("Profil Berganti", f"Sekarang Anda aktif sebagai {username}!\nSeluruh progres dan perolehan XP akan tersimpan pada akun ini.")
+
+    # -------------------------------------------------------------
+    # MODAL: DIALOG LOGIN & MANAJEMEN AKUN SISWA LOKAL
+    # -------------------------------------------------------------
+    def show_login_dialog(self, initial_tab="select"):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("🔑 Sistem Login & Manajemen Profil Siswa Lokal - DuoBISINDO")
+        dialog.geometry("680x640")
+        dialog.configure(bg=BG_DARK)
+        dialog.transient(self.root)
+        dialog.grab_set()
+
+        # Center modal
+        dialog.update_idletasks()
+        w = dialog.winfo_width()
+        h = dialog.winfo_height()
+        x = (dialog.winfo_screenwidth() // 2) - (w // 2)
+        y = (dialog.winfo_screenheight() // 2) - (h // 2)
+        dialog.geometry(f"{w}x{h}+{x}+{y}")
+
+        # Header Dialog
+        d_head = tk.Frame(dialog, bg=BG_CARD, padx=25, pady=16, highlightthickness=1, highlightbackground=BORDER_COL)
+        d_head.pack(fill="x")
+
+        top_row = tk.Frame(d_head, bg=BG_CARD)
+        top_row.pack(fill="x")
+        tk.Label(top_row, text="🦉", font=("Helvetica", 22), bg=BG_CARD).pack(side="left")
+        tk.Label(top_row, text="Manajemen Akun Siswa (Lokal Perangkat)", font=("Helvetica", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(side="left", padx=10)
+
+        tk.Label(d_head, text="Akun disimpan secara lokal pada perangkat ini. Setiap siswa memiliki progress belajar, XP, nyawa, dan peringkat masing-masing.", font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD, wraplength=620, justify="left").pack(anchor="w", pady=(5, 0))
+
+        # Tab Navigation
+        tab_bar = tk.Frame(dialog, bg=BG_DARK, pady=10)
+        tab_bar.pack(fill="x", padx=25)
+
+        tab_container = tk.Frame(dialog, bg=BG_DARK)
+        tab_container.pack(fill="both", expand=True, padx=25, pady=(0, 15))
+
+        btn_tab_select = tk.Button(tab_bar, text="📋 Pilih Akun Terdaftar", font=("Helvetica", 10, "bold"), bd=0, padx=16, pady=8, cursor="hand2")
+        btn_tab_select.pack(side="left", padx=(0, 6))
+
+        btn_tab_create = tk.Button(tab_bar, text="➕ Buat Akun Siswa Baru", font=("Helvetica", 10, "bold"), bd=0, padx=16, pady=8, cursor="hand2")
+        btn_tab_create.pack(side="left")
+
+        def activate_tab(tab_name):
+            for w in tab_container.winfo_children():
+                w.destroy()
+
+            if tab_name == "select":
+                btn_tab_select.configure(bg=ACCENT_GREEN, fg="#FFFFFF")
+                btn_tab_create.configure(bg=BG_CARD, fg=TEXT_MUTED)
+                render_select_tab()
+            else:
+                btn_tab_create.configure(bg=ACCENT_GREEN, fg="#FFFFFF")
+                btn_tab_select.configure(bg=BG_CARD, fg=TEXT_MUTED)
+                render_create_tab()
+
+        btn_tab_select.configure(command=lambda: activate_tab("select"))
+        btn_tab_create.configure(command=lambda: activate_tab("create"))
+
+        # --- TAB 1: PILIH AKUN TERDAFTAR ---
+        def render_select_tab():
+            lbl_title = tk.Label(tab_container, text=f"Daftar Akun Siswa di Perangkat Ini ({len(self.data_mgr.local_users)} Akun):", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_DARK)
+            lbl_title.pack(anchor="w", pady=(0, 8))
+
+            canvas = tk.Canvas(tab_container, bg=BG_DARK, highlightthickness=0)
+            scrollbar = ttk.Scrollbar(tab_container, orient="vertical", command=canvas.yview)
+            list_frame = tk.Frame(canvas, bg=BG_DARK)
+
+            list_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+            canvas.create_window((0, 0), window=list_frame, anchor="nw", width=610)
+            canvas.configure(yscrollcommand=scrollbar.set)
+
+            canvas.pack(side="left", fill="both", expand=True)
+            scrollbar.pack(side="right", fill="y")
+
+            sorted_accounts = sorted(self.data_mgr.local_users.values(), key=lambda x: x.get('xp', 0), reverse=True)
+
+            for u in sorted_accounts:
+                uname = u.get('username')
+                is_active = (uname == self.data_mgr.user.get('username'))
+                card_bg = "#1A2E26" if is_active else BG_CARD
+                card_bd = ACCENT_GREEN if is_active else BORDER_COL
+
+                c = tk.Frame(list_frame, bg=card_bg, highlightthickness=2 if is_active else 1, highlightbackground=card_bd, padx=15, pady=10)
+                c.pack(fill="x", pady=4)
+
+                # Avatar
+                tk.Label(c, text=u.get('avatar', '🧑‍💻'), font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=5)
+
+                # Info
+                f_inf = tk.Frame(c, bg=card_bg)
+                f_inf.pack(side="left", padx=10)
+
+                u_title = f"{uname}  ★ (Aktif)" if is_active else uname
+                tk.Label(f_inf, text=u_title, font=("Helvetica", 10, "bold"), fg=ACCENT_GREEN if is_active else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
+
+                r_txt = u.get('role', 'Siswa')
+                if u.get('nim') and u['nim'] != '-':
+                    r_txt += f" • NIM: {u['nim']}"
+                tk.Label(f_inf, text=r_txt, font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
+
+                # Action button
+                if is_active:
+                    tk.Label(c, text="✓ Sedang Digunakan", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=10)
+                else:
+                    btn_login = tk.Button(
+                        c,
+                        text="Pilih & Masuk →",
+                        font=("Helvetica", 9, "bold"),
+                        fg="#FFFFFF",
+                        bg=ACCENT_BLUE,
+                        bd=0,
+                        padx=12,
+                        pady=5,
+                        cursor="hand2",
+                        command=lambda name=uname: do_switch_user(name)
+                    )
+                    btn_login.pack(side="right", padx=5)
+
+                # Stats di kartu
+                tk.Label(c, text=f"⚡ {u.get('xp', 0)} XP", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=10)
+                tk.Label(c, text=f"🔥 {u.get('streak', 1)} Hari", font=("Helvetica", 8), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=6)
+
+        def do_switch_user(name):
+            ok, msg = self.data_mgr.switch_user(name)
+            if ok:
+                play_sound("buy")
+                self.refresh_header_stats()
+                self.show_screen(self.current_screen_name)
+                dialog.destroy()
+                messagebox.showinfo("Berhasil Masuk", f"Selamat datang kembali, {name}!\nSeluruh perolehan XP dan pencapaian Anda akan tersimpan.")
+
+        # --- TAB 2: BUAT AKUN BARU ---
+        def render_create_tab():
+            f_form = tk.Frame(tab_container, bg=BG_CARD, padx=25, pady=20, highlightthickness=1, highlightbackground=BORDER_COL)
+            f_form.pack(fill="both", expand=True)
+
+            tk.Label(f_form, text="📝 Formulir Pendaftaran Siswa Baru (Lokal)", font=("Helvetica", 12, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w", pady=(0, 15))
+
+            # Nama Field
+            tk.Label(f_form, text="Nama Lengkap Siswa *", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w")
+            entry_name = tk.Entry(f_form, font=("Helvetica", 11), bg=BG_DARK, fg="#FFFFFF", insertbackground="#FFFFFF", relief="flat", highlightthickness=1, highlightbackground=BORDER_COL)
+            entry_name.pack(fill="x", pady=(4, 12), ipady=5)
+            entry_name.focus_set()
+
+            # NIM Field
+            tk.Label(f_form, text="NIM / ID Mahasiswa (Opsional)", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w")
+            entry_nim = tk.Entry(f_form, font=("Helvetica", 11), bg=BG_DARK, fg="#FFFFFF", insertbackground="#FFFFFF", relief="flat", highlightthickness=1, highlightbackground=BORDER_COL)
+            entry_nim.pack(fill="x", pady=(4, 15), ipady=5)
+
+            # Avatar Selection
+            tk.Label(f_form, text="Pilih Karakter Avatar:", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w")
+
+            avatar_list = ['🧑‍💻', '🎓', '👑', '🌟', '🚀', '🦁', '🦊', '🦉', '🐱', '🎮', '🐼', '🤖']
+            selected_avatar = tk.StringVar(value='🧑‍💻')
+
+            avatar_row = tk.Frame(f_form, bg=BG_CARD)
+            avatar_row.pack(anchor="w", pady=(6, 20))
+
+            avatar_buttons = {}
+            for av in avatar_list:
+                b = tk.Button(
+                    avatar_row,
+                    text=av,
+                    font=("Helvetica", 15),
+                    bg=BG_DARK,
+                    bd=0,
+                    padx=6,
+                    pady=4,
+                    cursor="hand2"
+                )
+                b.pack(side="left", padx=3)
+
+                def make_sel(a=av, btn=b):
+                    selected_avatar.set(a)
+                    for k, other_btn in avatar_buttons.items():
+                        if k == a:
+                            other_btn.configure(bg=ACCENT_GREEN)
+                        else:
+                            other_btn.configure(bg=BG_DARK)
+
+                b.configure(command=make_sel)
+                avatar_buttons[av] = b
+
+            avatar_buttons['🧑‍💻'].configure(bg=ACCENT_GREEN)
+
+            # Error Label
+            lbl_err = tk.Label(f_form, text="", font=("Helvetica", 9), fg=ACCENT_RED, bg=BG_CARD)
+            lbl_err.pack(anchor="w", pady=(0, 10))
+
+            # Action Submit
+            def submit_create():
+                val_name = entry_name.get().strip()
+                val_nim = entry_nim.get().strip()
+                val_avatar = selected_avatar.get()
+
+                if not val_name:
+                    lbl_err.configure(text="⚠️ Nama siswa tidak boleh kosong!")
+                    return
+
+                ok, msg = self.data_mgr.create_user(val_name, avatar=val_avatar, nim=val_nim)
+                if not ok:
+                    lbl_err.configure(text=f"⚠️ {msg}")
+                    return
+
+                play_sound("buy")
+                self.refresh_header_stats()
+                self.show_screen(self.current_screen_name)
+                dialog.destroy()
+                messagebox.showinfo("Selamat Datang!", f"Akun '{val_name}' berhasil dibuat!\nSekarang Anda telah aktif dan dapat mulai belajar.")
+
+            btn_submit = tk.Button(
+                f_form,
+                text="✨ Buat Akun & Masuk Sekarang",
+                font=("Helvetica", 11, "bold"),
+                fg="#FFFFFF",
+                bg=ACCENT_GREEN,
+                activebackground=ACCENT_GREEN_DARK,
+                bd=0,
+                padx=20,
+                pady=10,
+                cursor="hand2",
+                command=submit_create
+            )
+            btn_submit.pack(fill="x", pady=10)
+
+        # Inisialisasi tab awal
+        activate_tab(initial_tab)
 
     # -------------------------------------------------------------
     # 9. SCREEN: PENCAPAIAN (Achievements)
