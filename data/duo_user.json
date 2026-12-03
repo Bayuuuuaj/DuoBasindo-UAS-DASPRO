@@ -4,10 +4,10 @@
   "role": "Ketua Tim (UPI Cibiru)",
   "avatar": "👑",
   "xp": 280,
-  "coins": 190,
+  "coins": 260,
   "streak": 5,
   "lives": 5,
-  "last_active": "2026-11-30",
+  "last_active": "2026-12-03",
   "current_level": 1,
   "completed_levels": [],
   "completed_stages": [
@@ -23,23 +23,30 @@
     "B",
     "C",
     "D",
-    "E"
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J"
   ],
   "inventory": {
-    "hint": 3,
+    "hint": 4,
     "time_extender": 2,
     "double_coin": 1,
-    "streak_freeze": 1,
+    "streak_freeze": 0,
     "extra_life": 2
   },
   "claimed_achievements": [
-    "first_lesson"
+    "first_sign",
+    "streak_3",
+    "perfect_lesson"
   ],
   "stats": {
     "stages_completed": 2,
     "camera_tests_passed": 2,
     "perfect_lessons": 1,
-    "items_bought": 1,
+    "items_bought": 2,
     "total_levels_completed": 0
   }
 }

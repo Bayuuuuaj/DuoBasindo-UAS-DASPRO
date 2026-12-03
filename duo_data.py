@@ -677,9 +677,17 @@ def buat_sesi_soal(stage_id):
 
     elif items and items[0] in VOCAB_DATA:
         # Soal berbasis Kosakata & Ungkapan Tematik (Level 2 - 10)
-        for vkey in items:
-            if vkey not in VOCAB_DATA:
-                continue
+        vocab_keys = [k for k in items if k in VOCAB_DATA]
+        # Jika stage hanya punya 1 item (menghasilkan 2 soal), lengkapi dengan ulasan kategori sejenis hingga minimal 2 item (4 soal)
+        if len(vocab_keys) < 2 and vocab_keys:
+            primary_cat = VOCAB_DATA[vocab_keys[0]].get('cat')
+            same_cat = [k for k, v in VOCAB_DATA.items() if k not in vocab_keys and v.get('cat') == primary_cat]
+            other_cat = [k for k in VOCAB_DATA.keys() if k not in vocab_keys and k not in same_cat]
+            extra_pool = same_cat if same_cat else other_cat
+            if extra_pool:
+                vocab_keys.append(random.choice(extra_pool))
+
+        for vkey in vocab_keys:
             vinfo = VOCAB_DATA[vkey]
             other_keys = [k for k in VOCAB_DATA.keys() if k != vkey]
             wrong_keys = random.sample(other_keys, min(3, len(other_keys)))
@@ -771,7 +779,7 @@ SHOP_ITEMS = {
 ACHIEVEMENTS = {
     'first_sign': {
         'name': 'Langkah Pertama',
-        'desc': 'Selesaikan stage pertamamu di DuoBISINDO!',
+        'desc': 'Selesaikan stage pertamamu di DuoBasindo!',
         'icon': '🎓',
         'reward_coins': 25
     },
@@ -824,7 +832,7 @@ ACHIEVEMENTS = {
         'reward_coins': 75
     },
     'grand_master': {
-        'name': 'DuoBISINDO Graduate Champion',
+        'name': 'DuoBasindo Graduate Champion',
         'desc': 'Tuntaskan Level 10 & klaim Sertifikat Kelulusan Digital!',
         'icon': '👑',
         'reward_coins': 200
@@ -865,9 +873,9 @@ class DuoDataManager:
                 'completed_levels': [],
                 'completed_stages': ['1.1', '1.2'],
                 'completed_lessons': ['1.1', '1.2'],
-                'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
+                'unlocked_letters': ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
                 'inventory': {'hint': 3, 'time_extender': 2, 'double_coin': 1, 'streak_freeze': 1, 'extra_life': 2},
-                'claimed_achievements': ['first_lesson'],
+                'claimed_achievements': ['first_sign'],
                 'stats': {'stages_completed': 2, 'camera_tests_passed': 2, 'perfect_lessons': 1, 'items_bought': 1, 'total_levels_completed': 0}
             },
             'M. Shiddiq Ar Rasyid': {
@@ -886,7 +894,7 @@ class DuoDataManager:
                 'completed_lessons': ['1.1'],
                 'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
                 'inventory': {'hint': 2, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 1, 'extra_life': 1},
-                'claimed_achievements': ['first_lesson'],
+                'claimed_achievements': ['first_sign'],
                 'stats': {'stages_completed': 1, 'camera_tests_passed': 1, 'perfect_lessons': 1, 'items_bought': 0, 'total_levels_completed': 0}
             },
             'Rafly Romadoni': {
@@ -905,7 +913,7 @@ class DuoDataManager:
                 'completed_lessons': ['1.1'],
                 'unlocked_letters': ['A', 'B', 'C', 'D', 'E'],
                 'inventory': {'hint': 2, 'time_extender': 1, 'double_coin': 0, 'streak_freeze': 0, 'extra_life': 1},
-                'claimed_achievements': ['first_lesson'],
+                'claimed_achievements': ['first_sign'],
                 'stats': {'stages_completed': 1, 'camera_tests_passed': 1, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
             },
             'Nabil Abinaya Sunarya': {
@@ -984,6 +992,19 @@ class DuoDataManager:
         if 'stats' not in self.user:
             self.user['stats'] = {'stages_completed': 0, 'camera_tests_passed': 0, 'perfect_lessons': 0, 'items_bought': 0, 'total_levels_completed': 0}
 
+        # Sinkronkan pencapaian lama ('first_lesson' -> 'first_sign') dan huruf stage alfabet yang sudah lulus
+        claimed = self.user.get('claimed_achievements', [])
+        if 'first_lesson' in claimed:
+            claimed = ['first_sign' if x == 'first_lesson' else x for x in claimed]
+            self.user['claimed_achievements'] = list(dict.fromkeys(claimed))
+        for sid in self.user.get('completed_stages', []):
+            stg = STAGES.get(sid)
+            if stg and stg.get('type') == 'alphabet':
+                for ch in stg.get('items', []):
+                    if ch in ALL_LETTERS and ch not in self.user['unlocked_letters']:
+                        self.user['unlocked_letters'].append(ch)
+        self.user['lives'] = max(0, int(self.user.get('lives', 5)))
+
         self.save_user()
         return self.user
 
@@ -1008,7 +1029,7 @@ class DuoDataManager:
         username = username.strip()
         if not username:
             return False, "Nama pengguna tidak boleh kosong!"
-        if username in self.local_users:
+        if any(k.lower() == username.lower() for k in self.local_users):
             return False, f"Pengguna '{username}' sudah terdaftar di perangkat ini!"
 
         new_u = {
@@ -1069,7 +1090,10 @@ class DuoDataManager:
         today = datetime.date.today().isoformat()
         last = self.user.get('last_active', today)
         if last != today:
-            last_date = datetime.date.fromisoformat(last)
+            try:
+                last_date = datetime.date.fromisoformat(last)
+            except (ValueError, TypeError):
+                last_date = datetime.date.today()
             today_date = datetime.date.today()
             diff = (today_date - last_date).days
             if diff == 1:
@@ -1190,6 +1214,17 @@ class DuoDataManager:
             self.save_user()
             return True
         return False
+
+    def use_extra_life(self, max_lives=5):
+        """Menggunakan item extra_life dari tas untuk memulihkan +1 nyawa."""
+        cur = int(self.user.get('lives', 0))
+        if cur >= max_lives:
+            return False, "Nyawa sudah penuh!"
+        if self.use_powerup('extra_life'):
+            self.user['lives'] = cur + 1
+            self.save_user()
+            return True, f"Nyawa bertambah menjadi {self.user['lives']}!"
+        return False, "Item Extra Life habis."
 
     def check_achievements(self):
         new_unlocked = []

@@ -1,6 +1,12 @@
 import tkinter as tk
+from tkinter import simpledialog, messagebox
 import duo_data
 from app_duolingo import DuoBisindoApp, HandCanvasRenderer
+
+# Stub dialog modal agar test GUI berjalan otomatis tanpa memblokir eksekusi
+simpledialog.askstring = lambda *args, **kwargs: "BAYU"
+messagebox.showinfo = lambda *args, **kwargs: None
+messagebox.showwarning = lambda *args, **kwargs: None
 
 print("Testing Tkinter App Initialization...")
 root = tk.Tk()
