@@ -309,49 +309,50 @@ class DuoBisindoApp:
     # HEADER BAR (Streak, Koin, XP, Nyawa & Profil Login)
     def build_header(self):
         self.header = tk.Frame(
-            self.root, bg=BG_CARD, height=68,
+            self.root, bg=BG_CARD, height=64,
             highlightthickness=2, highlightbackground=ACCENT_GREEN
         )
         self.header.pack(fill="x", side="top")
         self.header.pack_propagate(False)
 
-        # Logo & App Title
+        # Logo & App Title (Kiri)
         f_logo = tk.Frame(self.header, bg=BG_CARD)
-        f_logo.pack(side="left", padx=16)
+        f_logo.pack(side="left", padx=(12, 8))
 
         logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_bisindo_transparent.png")
         if os.path.exists(logo_path):
             try:
                 raw = tk.PhotoImage(file=logo_path)
-                self._logo_img = raw.subsample(8, 8)
+                self._logo_img = raw.subsample(9, 9)
                 tk.Label(f_logo, image=self._logo_img, bg=BG_CARD).pack(side="left", padx=(0, 6))
             except Exception:
                 pass
 
         title_col = tk.Frame(f_logo, bg=BG_CARD)
         title_col.pack(side="left")
-        tk.Label(title_col, text="DuoBasindo", font=("Helvetica", 16, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
-        tk.Label(title_col, text="BISINDO x DASPRO 2026", font=("Helvetica", 8, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
+        tk.Label(title_col, text="DuoBasindo", font=("Segoe UI", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        tk.Label(title_col, text="BISINDO x DASPRO 2026", font=("Segoe UI", 7, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
+
+        # Status Bar Stats (Kanan - dipack lebih dulu agar tidak terpotong di kanan)
+        self.stats_frame = tk.Frame(self.header, bg=BG_CARD)
+        self.stats_frame.pack(side="right", padx=(6, 12))
 
         # Tombol Profil / Login Aktif di Header (Tengah-Kiri)
-        self.profile_btn_frame = tk.Frame(self.header, bg=BG_CARD_LIGHT, padx=10, pady=4, highlightthickness=1, highlightbackground=ACCENT_GREEN, cursor="hand2")
-        self.profile_btn_frame.pack(side="left", padx=15)
+        self.profile_btn_frame = tk.Frame(self.header, bg=BG_CARD_LIGHT, padx=8, pady=3, highlightthickness=1, highlightbackground=ACCENT_GREEN, cursor="hand2")
+        self.profile_btn_frame.pack(side="left", padx=8)
         self.profile_btn_frame.bind("<Button-1>", lambda e: self.show_login_dialog())
 
-        self.lbl_profile_avatar = tk.Label(self.profile_btn_frame, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Helvetica", 13), bg=BG_CARD_LIGHT)
+        self.lbl_profile_avatar = tk.Label(self.profile_btn_frame, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 11), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
         self.lbl_profile_avatar.pack(side="left")
         self.lbl_profile_avatar.bind("<Button-1>", lambda e: self.show_login_dialog())
 
-        self.lbl_profile_name = tk.Label(self.profile_btn_frame, text=f" {self.data_mgr.user.get('username', 'User')} ", font=("Helvetica", 10, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
+        self.lbl_profile_name = tk.Label(self.profile_btn_frame, text=f" {self.data_mgr.user.get('username', 'User')} ", font=("Segoe UI", 9, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
         self.lbl_profile_name.pack(side="left")
         self.lbl_profile_name.bind("<Button-1>", lambda e: self.show_login_dialog())
 
-        btn_switch = tk.Button(self.profile_btn_frame, text="Ganti / Login", font=("Helvetica", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD_LIGHT, bd=0, padx=6, pady=2, cursor="hand2", command=self.show_login_dialog)
-        btn_switch.pack(side="left", padx=(6, 0))
+        btn_switch = tk.Button(self.profile_btn_frame, text="Ganti", font=("Segoe UI", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD_LIGHT, bd=0, padx=4, pady=1, cursor="hand2", command=self.show_login_dialog)
+        btn_switch.pack(side="left", padx=(4, 0))
 
-        # Status Bar Stats (Kanan)
-        self.stats_frame = tk.Frame(self.header, bg=BG_CARD)
-        self.stats_frame.pack(side="right", padx=16)
         self.refresh_header_stats()
 
     def refresh_header_stats(self):
@@ -369,24 +370,24 @@ class DuoBisindoApp:
             w.destroy()
 
         # Streak
-        f_streak = tk.Frame(self.stats_frame, bg="#1E1200", padx=12, pady=5, highlightthickness=1, highlightbackground=ACCENT_FLAME)
-        f_streak.pack(side="left", padx=4)
-        tk.Label(f_streak, text=f"🔥 {u.get('streak', 1)} Hari", font=("Helvetica", 10, "bold"), fg=ACCENT_FLAME, bg="#1E1200").pack()
+        f_streak = tk.Frame(self.stats_frame, bg="#1E1200", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_FLAME)
+        f_streak.pack(side="left", padx=3)
+        tk.Label(f_streak, text=f"🔥 {u.get('streak', 1)} Hari", font=("Segoe UI", 9, "bold"), fg=ACCENT_FLAME, bg="#1E1200").pack()
 
         # Koin
-        f_coins = tk.Frame(self.stats_frame, bg="#1E1700", padx=12, pady=5, highlightthickness=1, highlightbackground=ACCENT_GOLD)
-        f_coins.pack(side="left", padx=4)
-        tk.Label(f_coins, text=f"🪙 {u.get('coins', 0)}", font=("Helvetica", 10, "bold"), fg=ACCENT_GOLD, bg="#1E1700").pack()
+        f_coins = tk.Frame(self.stats_frame, bg="#1E1700", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_GOLD)
+        f_coins.pack(side="left", padx=3)
+        tk.Label(f_coins, text=f"🪙 {u.get('coins', 0)}", font=("Segoe UI", 9, "bold"), fg=ACCENT_GOLD, bg="#1E1700").pack()
 
         # XP
-        f_xp = tk.Frame(self.stats_frame, bg="#001A26", padx=12, pady=5, highlightthickness=1, highlightbackground=ACCENT_BLUE)
-        f_xp.pack(side="left", padx=4)
-        tk.Label(f_xp, text=f"⚡ {u.get('xp', 0)} XP", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg="#001A26").pack()
+        f_xp = tk.Frame(self.stats_frame, bg="#001A26", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+        f_xp.pack(side="left", padx=3)
+        tk.Label(f_xp, text=f"⚡ {u.get('xp', 0)} XP", font=("Segoe UI", 9, "bold"), fg=ACCENT_BLUE, bg="#001A26").pack()
 
         # Nyawa / Lives (dapat diklik untuk pulihkan / pakai Extra Life)
-        f_lives = tk.Frame(self.stats_frame, bg="#200A0A", padx=12, pady=5, highlightthickness=1, highlightbackground=ACCENT_RED, cursor="hand2")
-        f_lives.pack(side="left", padx=4)
-        lbl_lives = tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Helvetica", 10, "bold"), fg=ACCENT_RED, bg="#200A0A", cursor="hand2")
+        f_lives = tk.Frame(self.stats_frame, bg="#200A0A", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_RED, cursor="hand2")
+        f_lives.pack(side="left", padx=3)
+        lbl_lives = tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Segoe UI", 9, "bold"), fg=ACCENT_RED, bg="#200A0A", cursor="hand2")
         lbl_lives.pack()
         f_lives.bind("<Button-1>", lambda e: self.handle_lives_click())
         lbl_lives.bind("<Button-1>", lambda e: self.handle_lives_click())
@@ -410,7 +411,7 @@ class DuoBisindoApp:
         container.pack(fill="both", expand=True)
 
         # Sidebar
-        self.sidebar = tk.Frame(container, bg=BG_CARD, width=240, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.sidebar = tk.Frame(container, bg=BG_CARD, width=230, highlightthickness=1, highlightbackground=BORDER_COL)
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
 
@@ -425,11 +426,11 @@ class DuoBisindoApp:
 
         self.nav_buttons = {}
         self.nav_stripes = {}
-        tk.Label(self.sidebar, text="BELAJAR ISYARAT", font=("Helvetica", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w", padx=22, pady=(22, 8))
+        tk.Label(self.sidebar, text="BELAJAR ISYARAT", font=("Segoe UI", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w", padx=20, pady=(14, 6))
 
         for text, key in menu_items:
             row = tk.Frame(self.sidebar, bg=BG_CARD)
-            row.pack(fill="x", padx=10, pady=3)
+            row.pack(fill="x", padx=10, pady=2)
 
             stripe = tk.Frame(row, bg=BG_CARD, width=4)
             stripe.pack(side="left", fill="y")
@@ -437,15 +438,15 @@ class DuoBisindoApp:
             btn = tk.Button(
                 row,
                 text=f"  {text}",
-                font=("Helvetica", 10, "bold"),
+                font=("Segoe UI", 10, "bold"),
                 fg=TEXT_MAIN,
                 bg=BG_CARD,
                 activebackground=BG_CARD_LIGHT,
                 activeforeground=ACCENT_GREEN,
                 bd=0,
                 anchor="w",
-                padx=12,
-                pady=10,
+                padx=10,
+                pady=7,
                 cursor="hand2",
                 command=lambda k=key: self.show_screen(k)
             )
@@ -454,36 +455,41 @@ class DuoBisindoApp:
             self.nav_stripes[key] = stripe
 
         # Profile footer sidebar + XP mini progress bar
-        self.sidebar_profile = tk.Frame(self.sidebar, bg=BG_CARD_LIGHT, padx=12, pady=10, highlightthickness=1, highlightbackground=BORDER_COL)
-        self.sidebar_profile.pack(side="bottom", fill="x", padx=12, pady=(0, 8))
+        self.sidebar_profile = tk.Frame(self.sidebar, bg=BG_CARD_LIGHT, padx=10, pady=8, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.sidebar_profile.pack(side="bottom", fill="x", padx=10, pady=(0, 8))
 
         sp_top = tk.Frame(self.sidebar_profile, bg=BG_CARD_LIGHT)
         sp_top.pack(fill="x")
-        self.lbl_sb_avatar = tk.Label(sp_top, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Helvetica", 12), bg=BG_CARD_LIGHT)
+        self.lbl_sb_avatar = tk.Label(sp_top, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 11), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
         self.lbl_sb_avatar.pack(side="left")
-        self.lbl_sb_name = tk.Label(sp_top, text=self.data_mgr.user.get('username', 'Siswa'), font=("Helvetica", 9, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, anchor="w")
+        self.lbl_sb_name = tk.Label(sp_top, text=self.data_mgr.user.get('username', 'Siswa'), font=("Segoe UI", 9, "bold"), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, anchor="w")
         self.lbl_sb_name.pack(side="left", padx=5)
 
         xp_val = self.data_mgr.user.get('xp', 0)
-        self.lbl_sb_xp = tk.Label(self.sidebar_profile, text=f"Tier {(xp_val // 200) + 1}  •  {xp_val % 200}/200 XP", font=("Helvetica", 8, "bold"), fg=ACCENT_BLUE, bg=BG_CARD_LIGHT, anchor="w")
-        self.lbl_sb_xp.pack(fill="x", pady=(6, 2))
+        self.lbl_sb_xp = tk.Label(self.sidebar_profile, text=f"Tier {(xp_val // 200) + 1}  •  {xp_val % 200}/200 XP", font=("Segoe UI", 8, "bold"), fg=ACCENT_BLUE, bg=BG_CARD_LIGHT, anchor="w")
+        self.lbl_sb_xp.pack(fill="x", pady=(4, 2))
 
         self.sb_xp_canvas = tk.Canvas(self.sidebar_profile, width=190, height=6, bg="#0E171B", highlightthickness=0)
-        self.sb_xp_canvas.pack(anchor="w", pady=(0, 6))
+        self.sb_xp_canvas.pack(anchor="w", pady=(0, 5))
         self.refresh_header_stats()
 
-        btn_sb_login = tk.Button(self.sidebar_profile, text="🔑 Ganti / Tambah Siswa", font=("Helvetica", 8, "bold"), fg=ACCENT_GREEN, bg=BG_DARK, bd=0, pady=4, cursor="hand2", command=self.show_login_dialog)
+        btn_sb_login = tk.Button(self.sidebar_profile, text="🔑 Ganti / Tambah Siswa", font=("Segoe UI", 8, "bold"), fg=ACCENT_GREEN, bg=BG_DARK, bd=0, pady=4, cursor="hand2", command=self.show_login_dialog)
         btn_sb_login.pack(fill="x", pady=(2, 0))
 
         # Info footer sidebar
         f_info = tk.Frame(self.sidebar, bg=BG_CARD)
-        f_info.pack(side="bottom", fill="x", padx=15, pady=(8, 4))
-        tk.Label(f_info, text="UPI Kampus Cibiru", font=("Helvetica", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack()
-        tk.Label(f_info, text="Pure Python Standard Library", font=("Helvetica", 8), fg=ACCENT_GREEN, bg=BG_CARD).pack()
+        f_info.pack(side="bottom", fill="x", padx=12, pady=(4, 4))
+        tk.Label(f_info, text="UPI Kampus Cibiru", font=("Segoe UI", 8, "bold"), fg=TEXT_MUTED, bg=BG_CARD).pack()
+        tk.Label(f_info, text="Pure Python Standard Library", font=("Segoe UI", 8), fg=ACCENT_GREEN, bg=BG_CARD).pack()
 
         # Content Area
         self.content_area = tk.Frame(container, bg=BG_DARK)
         self.content_area.pack(side="right", fill="both", expand=True)
+
+    def _clear_content(self):
+        self._active_scroll_canvas = None
+        for w in self.content_area.winfo_children():
+            w.destroy()
 
     def show_screen(self, screen_name):
         self.stop_timer()
@@ -501,8 +507,7 @@ class DuoBisindoApp:
                 if stripe:
                     stripe.configure(bg=BG_CARD)
 
-        for w in self.content_area.winfo_children():
-            w.destroy()
+        self._clear_content()
 
         if screen_name == "levels":
             self.render_levels_screen()
@@ -558,7 +563,7 @@ class DuoBisindoApp:
                     play_sound("buy")
                     self.refresh_header_stats()
                     if self.current_screen_name == "shop":
-                        self.render_shop_screen()
+                        self.show_screen("shop")
                     messagebox.showinfo("Nyawa Pulih 💖", msg)
             return
         if lives == 0 and u.get('coins', 0) < 25:
@@ -617,6 +622,7 @@ class DuoBisindoApp:
 
     # 1. SCREEN: PETA 10 LEVEL KURIKULUM MASTER
     def render_levels_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
         tk.Label(h_frame, text="🗺️ Peta Kurikulum Master BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
@@ -656,22 +662,48 @@ class DuoBisindoApp:
             card = tk.Frame(outer_card, bg=card_bg, padx=18, pady=14)
             card.pack(side="left", fill="both", expand=True)
 
+            # Tombol Buka Detail Level (pack kanan lebih dulu agar tidak terpotong)
+            right_frame = tk.Frame(card, bg=card_bg)
+            right_frame.pack(side="right", padx=10)
+
+            if is_unlocked:
+                btn_fg = self._contrast_fg(lvl['color'])
+                btn_start = tk.Button(
+                    right_frame,
+                    text="Buka 10 Stage ➔",
+                    font=("Segoe UI", 10, "bold"),
+                    fg=btn_fg,
+                    bg=lvl['color'],
+                    activebackground=BG_CARD_LIGHT,
+                    activeforeground=TEXT_MAIN,
+                    bd=0,
+                    padx=16,
+                    pady=8,
+                    cursor="hand2",
+                    command=lambda l=lvl: self.show_level_detail(l)
+                )
+                btn_start.pack(anchor="e")
+            else:
+                tk.Label(right_frame, text="🔒 Selesaikan level sebelumnya", font=("Segoe UI", 9, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(anchor="e")
+
             # Icon & Header Level
             left_frame = tk.Frame(card, bg=card_bg)
             left_frame.pack(side="left", fill="both", expand=True)
 
             title_row = tk.Frame(left_frame, bg=card_bg)
             title_row.pack(anchor="w")
-            tk.Label(title_row, text=lvl['icon'], font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=(0, 10))
-            tk.Label(title_row, text=lvl['title'], font=("Helvetica", 13, "bold"), fg=lvl['color'] if is_unlocked else TEXT_MUTED, bg=card_bg).pack(side="left")
+            tk.Label(title_row, text=lvl['icon'], font=("Segoe UI Emoji", 16), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg).pack(side="left", padx=(0, 10))
+            tk.Label(title_row, text=lvl['title'], font=("Segoe UI", 12, "bold"), fg=lvl['color'] if is_unlocked else TEXT_MUTED, bg=card_bg).pack(side="left")
 
             if is_lvl_done:
                 tk.Label(
-                    title_row, text=" ✓ Lulus ", font=("Helvetica", 8, "bold"),
+                    title_row, text=" ✓ Lulus ", font=("Segoe UI", 8, "bold"),
                     fg="#131F24", bg=ACCENT_GREEN, padx=6, pady=2
                 ).pack(side="left", padx=10)
 
-            tk.Label(left_frame, text=lvl['subtitle'], font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(anchor="w", pady=(3, 8))
+            lbl_sub = tk.Label(left_frame, text=lvl['subtitle'], font=("Segoe UI", 9), fg=TEXT_MUTED, bg=card_bg, justify="left")
+            lbl_sub.pack(anchor="w", pady=(3, 8))
+            left_frame.bind("<Configure>", lambda e, lbl=lbl_sub: lbl.configure(wraplength=max(200, e.width - 15)))
 
             # Progress bar stage dengan Canvas warna Duolingo
             prog_row = tk.Frame(left_frame, bg=card_bg)
@@ -686,37 +718,12 @@ class DuoBisindoApp:
             if fill_w > 0:
                 p_canvas.create_rectangle(0, 0, fill_w, 10, fill=lvl['color'] if is_unlocked else TEXT_MUTED, outline="")
 
-            tk.Label(prog_row, text=f"{done_cnt}/{len(lvl_stages)} Stage ({pct}%)", font=("Helvetica", 9, "bold"), fg=TEXT_MUTED, bg=card_bg).pack(side="left")
-
-            # Tombol Buka Detail Level
-            right_frame = tk.Frame(card, bg=card_bg)
-            right_frame.pack(side="right", padx=10)
-
-            if is_unlocked:
-                btn_fg = self._contrast_fg(lvl['color'])
-                btn_start = tk.Button(
-                    right_frame,
-                    text="Buka 10 Stage ➔",
-                    font=("Helvetica", 10, "bold"),
-                    fg=btn_fg,
-                    bg=lvl['color'],
-                    activebackground=BG_CARD_LIGHT,
-                    activeforeground=TEXT_MAIN,
-                    bd=0,
-                    padx=16,
-                    pady=8,
-                    cursor="hand2",
-                    command=lambda l=lvl: self.show_level_detail(l)
-                )
-                btn_start.pack(anchor="e")
-            else:
-                tk.Label(right_frame, text="🔒 Selesaikan level sebelumnya", font=("Helvetica", 9, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(anchor="e")
+            tk.Label(prog_row, text=f"{done_cnt}/{len(lvl_stages)} Stage ({pct}%)", font=("Segoe UI", 9, "bold"), fg=TEXT_MUTED, bg=card_bg).pack(side="left")
 
     # 2. DETAIL LEVEL (Menampilkan 10 Stage per Level)
     def show_level_detail(self, level):
         self.stop_timer()
-        for w in self.content_area.winfo_children():
-            w.destroy()
+        self._clear_content()
 
         lvl_box = tk.Frame(self.content_area, bg=BG_DARK)
         lvl_box.pack(fill="both", expand=True, padx=35, pady=20)
@@ -765,40 +772,43 @@ class DuoBisindoApp:
 
             # Badge Icon Tipe
             icon_str = "🎓" if stg['stage_num'] == 10 else ("🖐️" if 'spell' in stg['type'] or 'simulator' in stg['type'] else "📘")
-            tk.Label(s_card, text=icon_str, font=("Helvetica", 20), bg=card_bg).pack(side="left", padx=(0, 14))
+            tk.Label(s_card, text=icon_str, font=("Segoe UI Emoji", 18), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg).pack(side="left", padx=(0, 14))
+
+            # Pack tombol kanan lebih dulu agar tidak terpotong
+            right_f = tk.Frame(s_card, bg=card_bg)
+            right_f.pack(side="right", padx=5)
+
+            if is_unlocked:
+                if stg['type'] == 'spell_own_name':
+                    btn_act = tk.Button(right_f, text="Eja Nama Sendiri 🖐️", font=("Segoe UI", 9, "bold"), fg=self._contrast_fg(ACCENT_PURPLE), bg=ACCENT_PURPLE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_spell_own_name(s))
+                    btn_act.pack(side="right")
+                elif stg['type'] == 'certificate':
+                    btn_act = tk.Button(right_f, text="Ujian Akhir & Sertifikat 🎓", font=("Segoe UI", 9, "bold"), fg="#FFFFFF", bg=ACCENT_RED, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_final_exam(s))
+                    btn_act.pack(side="right")
+                elif stg['type'] == 'spell_name':
+                    btn_act = tk.Button(right_f, text="Tantangan Isyarat 🖐️", font=("Segoe UI", 9, "bold"), fg=self._contrast_fg(ACCENT_BLUE), bg=ACCENT_BLUE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
+                    btn_act.pack(side="right")
+                else:
+                    btn_fg = self._contrast_fg(level['color'])
+                    btn_quiz = tk.Button(right_f, text="Mulai Belajar 🚀", font=("Segoe UI", 9, "bold"), fg=btn_fg, bg=level['color'], bd=0, padx=14, pady=7, cursor="hand2", command=lambda s=stg: self.start_stage_quiz(s))
+                    btn_quiz.pack(side="right", padx=4)
+
+                    if stg.get('camera_targets'):
+                        btn_sim = tk.Button(right_f, text="Simulator 🖐️", font=("Segoe UI", 9), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=8, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
+                        btn_sim.pack(side="right", padx=4)
+            else:
+                tk.Label(right_f, text="Selesaikan stage sebelumnya", font=("Segoe UI", 8, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(side="right")
 
             info_f = tk.Frame(s_card, bg=card_bg)
             info_f.pack(side="left", fill="both", expand=True)
 
             status_str = "✅ SELESAI" if is_done else ("⭐ TERSEDIA" if is_unlocked else "🔒 TERKUNCI")
             status_fg = ACCENT_GREEN if is_done else (ACCENT_GOLD if is_unlocked else TEXT_MUTED)
-            tk.Label(info_f, text=status_str, font=("Helvetica", 8, "bold"), fg=status_fg, bg=card_bg).pack(anchor="w")
-            tk.Label(info_f, text=stg['title'], font=("Helvetica", 11, "bold"), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg).pack(anchor="w")
-            tk.Label(info_f, text=stg['subtitle'], font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg).pack(anchor="w")
-
-            right_f = tk.Frame(s_card, bg=card_bg)
-            right_f.pack(side="right", padx=5)
-
-            if is_unlocked:
-                if stg['type'] == 'spell_own_name':
-                    btn_act = tk.Button(right_f, text="Eja Nama Sendiri 🖐️", font=("Helvetica", 9, "bold"), fg=self._contrast_fg(ACCENT_PURPLE), bg=ACCENT_PURPLE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_spell_own_name(s))
-                    btn_act.pack(side="right")
-                elif stg['type'] == 'certificate':
-                    btn_act = tk.Button(right_f, text="Ujian Akhir & Sertifikat 🎓", font=("Helvetica", 9, "bold"), fg="#FFFFFF", bg=ACCENT_RED, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_final_exam(s))
-                    btn_act.pack(side="right")
-                elif stg['type'] == 'spell_name':
-                    btn_act = tk.Button(right_f, text="Tantangan Isyarat 🖐️", font=("Helvetica", 9, "bold"), fg=self._contrast_fg(ACCENT_BLUE), bg=ACCENT_BLUE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
-                    btn_act.pack(side="right")
-                else:
-                    btn_fg = self._contrast_fg(level['color'])
-                    btn_quiz = tk.Button(right_f, text="Mulai Belajar 🚀", font=("Helvetica", 9, "bold"), fg=btn_fg, bg=level['color'], bd=0, padx=14, pady=7, cursor="hand2", command=lambda s=stg: self.start_stage_quiz(s))
-                    btn_quiz.pack(side="right", padx=4)
-
-                    if stg.get('camera_targets'):
-                        btn_sim = tk.Button(right_f, text="Simulator 🖐️", font=("Helvetica", 9), fg=TEXT_MAIN, bg=BG_CARD_LIGHT, bd=0, padx=8, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
-                        btn_sim.pack(side="right", padx=4)
-            else:
-                tk.Label(right_f, text="Selesaikan stage sebelumnya", font=("Helvetica", 8, "italic"), fg=TEXT_MUTED, bg=card_bg).pack(side="right")
+            tk.Label(info_f, text=status_str, font=("Segoe UI", 8, "bold"), fg=status_fg, bg=card_bg).pack(anchor="w")
+            tk.Label(info_f, text=stg['title'], font=("Segoe UI", 11, "bold"), fg=TEXT_MAIN if is_unlocked else TEXT_MUTED, bg=card_bg, justify="left").pack(anchor="w")
+            lbl_s_sub = tk.Label(info_f, text=stg['subtitle'], font=("Segoe UI", 8), fg=TEXT_MUTED, bg=card_bg, justify="left")
+            lbl_s_sub.pack(anchor="w")
+            info_f.bind("<Configure>", lambda e, lbl=lbl_s_sub: lbl.configure(wraplength=max(200, e.width - 10)))
 
     # 3. STAGE LEARNING: TAHAP A (Materi) -> TAHAP B (Kuis Terbimbing)
     def start_stage_quiz(self, stage):
@@ -822,8 +832,7 @@ class DuoBisindoApp:
         is_letter = (key in ALL_LETTERS)
         info = ALL_LETTERS[key] if is_letter else VOCAB_DATA.get(key, {'title': key, 'desc': '-', 'tips': '-', 'cat': '-'})
 
-        for w in self.content_area.winfo_children():
-            w.destroy()
+        self._clear_content()
 
         mat_box = tk.Frame(self.content_area, bg=BG_DARK)
         mat_box.pack(fill="both", expand=True, padx=40, pady=25)
@@ -909,8 +918,7 @@ class DuoBisindoApp:
         self.render_practice_ui()
 
     def render_practice_ui(self):
-        for w in self.content_area.winfo_children():
-            w.destroy()
+        self._clear_content()
 
         self.prac_frame = tk.Frame(self.content_area, bg=BG_DARK)
         self.prac_frame.pack(fill="both", expand=True, padx=40, pady=25)
@@ -1148,8 +1156,7 @@ class DuoBisindoApp:
 
     def render_simulator_ui(self, title_text):
         self.stop_timer()
-        for w in self.content_area.winfo_children():
-            w.destroy()
+        self._clear_content()
 
         ch_frame = tk.Frame(self.content_area, bg=BG_DARK)
         ch_frame.pack(fill="both", expand=True, padx=25, pady=20)
@@ -1467,6 +1474,7 @@ class DuoBisindoApp:
 
     # 5. SCREEN: LABORATORIUM VIRTUAL HAND SIMULATOR (A-Z)
     def render_sandbox_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
         tk.Label(h_frame, text="🖐️ Laboratorium Virtual Hand Simulator (A–Z)", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
@@ -1561,6 +1569,7 @@ class DuoBisindoApp:
 
     # 6. SCREEN: FLASHCARDS PROGRESIF
     def render_flashcards_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
         tk.Label(h_frame, text="🃏 Flashcards Progresif BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
@@ -1585,7 +1594,7 @@ class DuoBisindoApp:
         self.fc_mode = mode
         self.fc_idx = 0
         self.fc_flipped = False
-        self.render_flashcards_screen()
+        self.show_screen("flashcards")
 
     def render_current_flashcard(self):
         for w in self.fc_container.winfo_children():
@@ -1684,10 +1693,11 @@ class DuoBisindoApp:
 
     # 7. SCREEN: TOKO POWER-UP
     def render_shop_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🏪 Toko Power-Up DuoBasindo", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Gunakan koin hasil belajar untuk membeli item peningkat performa!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="🏪 Toko Power-Up DuoBasindo", font=("Segoe UI", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Gunakan koin hasil belajar untuk membeli item peningkat performa!", font=("Segoe UI", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
 
         canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
         scrollbar = ttk.Scrollbar(self.content_area, orient="vertical", command=canvas.yview)
@@ -1705,21 +1715,16 @@ class DuoBisindoApp:
         for key, item in SHOP_ITEMS.items():
             qty = u['inventory'].get(key, 0)
 
-            card = tk.Frame(body_frame, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_COL, padx=20, pady=14)
+            card = tk.Frame(body_frame, bg=BG_CARD, highlightthickness=1, highlightbackground=BORDER_COL, padx=18, pady=14)
             card.pack(fill="x", pady=6)
 
-            tk.Label(card, text=item['icon'], font=("Helvetica", 24), bg=BG_CARD).pack(side="left", padx=(0, 15))
+            tk.Label(card, text=item['icon'], font=("Segoe UI Emoji", 20), fg=ACCENT_GOLD, bg=BG_CARD).pack(side="left", padx=(0, 14))
 
-            f_info = tk.Frame(card, bg=BG_CARD)
-            f_info.pack(side="left", fill="both", expand=True)
-
-            tk.Label(f_info, text=item['name'], font=("Helvetica", 12, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w")
-            tk.Label(f_info, text=item['desc'], font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD, wraplength=540, justify="left").pack(anchor="w", pady=(2, 0))
-
+            # Pack tombol kanan lebih dulu agar tidak terpotong
             f_act = tk.Frame(card, bg=BG_CARD)
-            f_act.pack(side="right")
+            f_act.pack(side="right", padx=(10, 0))
 
-            tk.Label(f_act, text=f"Dimiliki: {qty}", font=("Helvetica", 9, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="e", pady=(0, 6))
+            tk.Label(f_act, text=f"Dimiliki: {qty}", font=("Segoe UI", 9, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="e", pady=(0, 6))
 
             btn_row = tk.Frame(f_act, bg=BG_CARD)
             btn_row.pack(anchor="e")
@@ -1728,7 +1733,7 @@ class DuoBisindoApp:
                 tk.Button(
                     btn_row,
                     text="Pakai (+1 💖)",
-                    font=("Helvetica", 9, "bold"),
+                    font=("Segoe UI", 9, "bold"),
                     fg="#131F24",
                     bg=ACCENT_GREEN,
                     activebackground=ACCENT_GREEN_DARK,
@@ -1742,7 +1747,7 @@ class DuoBisindoApp:
             btn_buy = tk.Button(
                 btn_row,
                 text=f"Beli 🪙 {item['price']}",
-                font=("Helvetica", 10, "bold"),
+                font=("Segoe UI", 10, "bold"),
                 fg="#131F24",
                 bg=ACCENT_GOLD,
                 activebackground="#E6AC00",
@@ -1754,11 +1759,19 @@ class DuoBisindoApp:
             )
             btn_buy.pack(side="left")
 
+            f_info = tk.Frame(card, bg=BG_CARD)
+            f_info.pack(side="left", fill="both", expand=True)
+
+            tk.Label(f_info, text=item['name'], font=("Segoe UI", 12, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w")
+            lbl_s_desc = tk.Label(f_info, text=item['desc'], font=("Segoe UI", 9), fg=TEXT_MUTED, bg=BG_CARD, justify="left")
+            lbl_s_desc.pack(anchor="w", pady=(2, 0))
+            f_info.bind("<Configure>", lambda e, lbl=lbl_s_desc: lbl.configure(wraplength=max(200, e.width - 10)))
+
         if cur_lives == 0 and u['inventory'].get('extra_life', 0) == 0 and u.get('coins', 0) < 25:
             rec_card = tk.Frame(body_frame, bg="#132B08", highlightthickness=1, highlightbackground=ACCENT_GREEN, padx=20, pady=12)
             rec_card.pack(fill="x", pady=8)
-            tk.Label(rec_card, text="💖 Nyawa 0 & Koin Belum Cukup: Pulihkan +1 nyawa gratis agar bisa lanjut belajar!", font=("Helvetica", 10, "bold"), fg=ACCENT_GREEN, bg="#132B08").pack(side="left")
-            tk.Button(rec_card, text="Pulihkan +1 💖", font=("Helvetica", 9, "bold"), fg="#131F24", bg=ACCENT_GREEN, bd=0, padx=14, pady=6, cursor="hand2", command=self.recover_free_life).pack(side="right")
+            tk.Button(rec_card, text="Pulihkan +1 💖", font=("Segoe UI", 9, "bold"), fg="#131F24", bg=ACCENT_GREEN, bd=0, padx=14, pady=6, cursor="hand2", command=self.recover_free_life).pack(side="right", padx=(10, 0))
+            tk.Label(rec_card, text="💖 Nyawa 0 & Koin Belum Cukup: Pulihkan +1 nyawa gratis agar bisa lanjut belajar!", font=("Segoe UI", 10, "bold"), fg=ACCENT_GREEN, bg="#132B08").pack(side="left")
 
     def use_shop_extra_life(self):
         ok, msg = self.data_mgr.use_extra_life()
@@ -1766,7 +1779,7 @@ class DuoBisindoApp:
             play_sound("buy")
             self.refresh_header_stats()
             messagebox.showinfo("Nyawa Pulih 💖", msg)
-            self.render_shop_screen()
+            self.show_screen("shop")
         else:
             messagebox.showwarning("Info", msg)
 
@@ -1775,7 +1788,7 @@ class DuoBisindoApp:
         self.data_mgr.save_user()
         play_sound("buy")
         self.refresh_header_stats()
-        self.render_shop_screen()
+        self.show_screen("shop")
 
     def buy_shop_item(self, item_key):
         success, msg = self.data_mgr.buy_item(item_key)
@@ -1783,13 +1796,14 @@ class DuoBisindoApp:
             play_sound("buy")
             self.refresh_header_stats()
             messagebox.showinfo("Toko", msg)
-            self.render_shop_screen()
+            self.show_screen("shop")
         else:
             play_sound("wrong")
             messagebox.showwarning("Toko", msg)
 
     # 8. SCREEN: LEADERBOARD (Peringkat Liga Lokal)
     def render_leaderboard_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
 
@@ -1863,29 +1877,17 @@ class DuoBisindoApp:
             elif player['rank'] == 3:
                 rank_str = "🥉 3"
 
-            tk.Label(card, text=rank_str, font=("Helvetica", 13, "bold"), fg=ACCENT_GOLD if player['rank'] <= 3 else TEXT_MUTED, bg=card_bg, width=5, anchor="w").pack(side="left")
+            tk.Label(card, text=rank_str, font=("Segoe UI", 12, "bold"), fg=ACCENT_GOLD if player['rank'] <= 3 else TEXT_MUTED, bg=card_bg, width=5, anchor="w").pack(side="left")
 
             # Avatar
-            tk.Label(card, text=player.get('avatar', '🧑‍💻'), font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=8)
+            tk.Label(card, text=player.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 16), fg=TEXT_MAIN, bg=card_bg).pack(side="left", padx=6)
 
-            # Name and Role
-            f_names = tk.Frame(card, bg=card_bg)
-            f_names.pack(side="left", padx=10)
-
-            name_title = f"{player['name']}  ★ (Akun Anda)" if is_me else player['name']
-            tk.Label(f_names, text=name_title, font=("Helvetica", 11, "bold" if is_me else "normal"), fg=ACCENT_GREEN if is_me else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
-
-            detail_role = player.get('role', 'Siswa Lokal')
-            if player.get('nim') and player['nim'] != '-':
-                detail_role += f" • NIM: {player['nim']}"
-            tk.Label(f_names, text=detail_role, font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
-
-            # Kanan: Quick Switch Button jika bukan user aktif
+            # Kanan: Quick Switch Button & Stats dipack lebih dulu agar tidak terpotong
             if not is_me:
                 btn_quick = tk.Button(
                     card,
                     text="Masuk Akun Ini →",
-                    font=("Helvetica", 8, "bold"),
+                    font=("Segoe UI", 8, "bold"),
                     fg="#FFFFFF",
                     bg=BG_CARD_LIGHT,
                     activebackground=ACCENT_BLUE,
@@ -1895,14 +1897,25 @@ class DuoBisindoApp:
                     cursor="hand2",
                     command=lambda u=player['name']: self.quick_switch_user(u)
                 )
-                btn_quick.pack(side="right", padx=(15, 0))
+                btn_quick.pack(side="right", padx=(10, 0))
             else:
-                tk.Label(card, text="✓ Aktif", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=(15, 0))
+                tk.Label(card, text="✓ Aktif", font=("Segoe UI", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=(10, 0))
 
-            # XP & Streak & Stages
-            tk.Label(card, text=f"⚡ {player['xp']} XP", font=("Helvetica", 12, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=12)
-            tk.Label(card, text=f"🔥 {player['streak']} Hari", font=("Helvetica", 9, "bold"), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=12)
-            tk.Label(card, text=f"📚 {player.get('stages_completed', 0)} Stage", font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(side="right", padx=10)
+            tk.Label(card, text=f"⚡ {player['xp']} XP", font=("Segoe UI", 11, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=10)
+            tk.Label(card, text=f"🔥 {player['streak']} Hari", font=("Segoe UI", 9, "bold"), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=10)
+            tk.Label(card, text=f"📚 {player.get('stages_completed', 0)} Stage", font=("Segoe UI", 9), fg=TEXT_MUTED, bg=card_bg).pack(side="right", padx=8)
+
+            # Name and Role
+            f_names = tk.Frame(card, bg=card_bg)
+            f_names.pack(side="left", fill="x", expand=True, padx=8)
+
+            name_title = f"{player['name']}  ★ (Akun Anda)" if is_me else player['name']
+            tk.Label(f_names, text=name_title, font=("Segoe UI", 11, "bold" if is_me else "normal"), fg=ACCENT_GREEN if is_me else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
+
+            detail_role = player.get('role', 'Siswa Lokal')
+            if player.get('nim') and player['nim'] != '-':
+                detail_role += f" • NIM: {player['nim']}"
+            tk.Label(f_names, text=detail_role, font=("Segoe UI", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
 
     def quick_switch_user(self, username):
         ok, msg = self.data_mgr.switch_user(username)
@@ -2016,29 +2029,17 @@ class DuoBisindoApp:
                 c.pack(fill="x", pady=4)
 
                 # Avatar
-                tk.Label(c, text=u.get('avatar', '🧑‍💻'), font=("Helvetica", 18), bg=card_bg).pack(side="left", padx=5)
+                tk.Label(c, text=u.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 16), fg=TEXT_MAIN, bg=card_bg).pack(side="left", padx=5)
 
-                # Info
-                f_inf = tk.Frame(c, bg=card_bg)
-                f_inf.pack(side="left", padx=10)
-
-                u_title = f"{uname}  ★ (Aktif)" if is_active else uname
-                tk.Label(f_inf, text=u_title, font=("Helvetica", 10, "bold"), fg=ACCENT_GREEN if is_active else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
-
-                r_txt = u.get('role', 'Siswa')
-                if u.get('nim') and u['nim'] != '-':
-                    r_txt += f" • NIM: {u['nim']}"
-                tk.Label(f_inf, text=r_txt, font=("Helvetica", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
-
-                # Action button
+                # Action button (pack kanan lebih dulu)
                 if is_active:
-                    tk.Label(c, text="✓ Sedang Digunakan", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=10)
+                    tk.Label(c, text="✓ Sedang Digunakan", font=("Segoe UI", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack(side="right", padx=8)
                 else:
                     if len(self.data_mgr.local_users) > 1:
                         tk.Button(
                             c,
                             text="🗑️",
-                            font=("Helvetica", 9),
+                            font=("Segoe UI Emoji", 9),
                             fg=ACCENT_RED,
                             bg=BG_CARD_LIGHT,
                             bd=0,
@@ -2050,7 +2051,7 @@ class DuoBisindoApp:
                     btn_login = tk.Button(
                         c,
                         text="Pilih & Masuk →",
-                        font=("Helvetica", 9, "bold"),
+                        font=("Segoe UI", 9, "bold"),
                         fg="#131F24",
                         bg=ACCENT_BLUE,
                         bd=0,
@@ -2062,8 +2063,20 @@ class DuoBisindoApp:
                     btn_login.pack(side="right", padx=5)
 
                 # Stats di kartu
-                tk.Label(c, text=f"⚡ {u.get('xp', 0)} XP", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=10)
-                tk.Label(c, text=f"🔥 {u.get('streak', 1)} Hari", font=("Helvetica", 8), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=6)
+                tk.Label(c, text=f"⚡ {u.get('xp', 0)} XP", font=("Segoe UI", 10, "bold"), fg=ACCENT_BLUE, bg=card_bg).pack(side="right", padx=8)
+                tk.Label(c, text=f"🔥 {u.get('streak', 1)} Hari", font=("Segoe UI", 8), fg=ACCENT_FLAME, bg=card_bg).pack(side="right", padx=6)
+
+                # Info
+                f_inf = tk.Frame(c, bg=card_bg)
+                f_inf.pack(side="left", fill="x", expand=True, padx=8)
+
+                u_title = f"{uname}  ★ (Aktif)" if is_active else uname
+                tk.Label(f_inf, text=u_title, font=("Segoe UI", 10, "bold"), fg=ACCENT_GREEN if is_active else TEXT_MAIN, bg=card_bg, anchor="w").pack(anchor="w")
+
+                r_txt = u.get('role', 'Siswa')
+                if u.get('nim') and u['nim'] != '-':
+                    r_txt += f" • NIM: {u['nim']}"
+                tk.Label(f_inf, text=r_txt, font=("Segoe UI", 8), fg=TEXT_MUTED, bg=card_bg, anchor="w").pack(anchor="w")
 
         def do_delete_user(name):
             if messagebox.askyesno("Hapus Akun Lokal", f"Hapus akun '{name}' dari perangkat ini?", parent=dialog):
@@ -2117,7 +2130,8 @@ class DuoBisindoApp:
                 b = tk.Button(
                     avatar_grid,
                     text=av,
-                    font=("Helvetica", 14),
+                    font=("Segoe UI Emoji", 14),
+                    fg=TEXT_MAIN,
                     bg=BG_DARK,
                     bd=0,
                     padx=8,
@@ -2189,10 +2203,11 @@ class DuoBisindoApp:
 
     # 9. SCREEN: PENCAPAIAN (Achievements)
     def render_achievements_screen(self):
+        self._clear_content()
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🎖️ Pencapaian & Lencana Penghargaan", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Selesaikan misi pencapaian untuk mengklaim koin hadiah!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="🎖️ Pencapaian & Lencana Penghargaan", font=("Segoe UI", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Selesaikan misi pencapaian untuk mengklaim koin hadiah!", font=("Segoe UI", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
 
         # Scrollable container
         canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
@@ -2215,27 +2230,22 @@ class DuoBisindoApp:
             card_bg = BG_CARD if (is_claimed or can_claim) else "#0E171B"
             card_bd = ACCENT_GOLD if can_claim else (ACCENT_GREEN if is_claimed else "#1E2F36")
 
-            card = tk.Frame(scroll_ach, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=20, pady=12)
+            card = tk.Frame(scroll_ach, bg=card_bg, highlightthickness=1, highlightbackground=card_bd, padx=18, pady=12)
             card.pack(fill="x", expand=True, pady=6)
 
-            tk.Label(card, text=ach['icon'], font=("Helvetica", 24), bg=card_bg).pack(side="left", padx=(0, 15))
+            tk.Label(card, text=ach['icon'], font=("Segoe UI Emoji", 20), fg=ACCENT_GOLD if can_claim else (ACCENT_GREEN if is_claimed else TEXT_MAIN), bg=card_bg).pack(side="left", padx=(0, 14))
 
-            f_info = tk.Frame(card, bg=card_bg)
-            f_info.pack(side="left", fill="both", expand=True)
-
-            tk.Label(f_info, text=ach['name'], font=("Helvetica", 11, "bold"), fg=TEXT_MAIN if (is_claimed or can_claim) else TEXT_MUTED, bg=card_bg).pack(anchor="w")
-            tk.Label(f_info, text=ach['desc'], font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack(anchor="w", pady=(2, 0))
-
+            # Pack tombol kanan lebih dulu agar tidak pernah terpotong
             f_btn = tk.Frame(card, bg=card_bg)
-            f_btn.pack(side="right")
+            f_btn.pack(side="right", padx=(10, 0))
 
             if is_claimed:
-                tk.Label(f_btn, text="✅ Diklaim", font=("Helvetica", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack()
+                tk.Label(f_btn, text="✅ Diklaim", font=("Segoe UI", 9, "bold"), fg=ACCENT_GREEN, bg=card_bg).pack()
             elif can_claim:
                 btn_cl = tk.Button(
                     f_btn,
                     text=f"Klaim 🪙 +{ach['reward_coins']}",
-                    font=("Helvetica", 9, "bold"),
+                    font=("Segoe UI", 9, "bold"),
                     fg="#131F24",
                     bg=ACCENT_GOLD,
                     activebackground="#E6AC00",
@@ -2247,7 +2257,15 @@ class DuoBisindoApp:
                 )
                 btn_cl.pack()
             else:
-                tk.Label(f_btn, text=f"🪙 +{ach['reward_coins']}", font=("Helvetica", 9), fg=TEXT_MUTED, bg=card_bg).pack()
+                tk.Label(f_btn, text=f"🪙 +{ach['reward_coins']}", font=("Segoe UI", 9, "bold"), fg=TEXT_MUTED, bg=card_bg).pack()
+
+            f_info = tk.Frame(card, bg=card_bg)
+            f_info.pack(side="left", fill="both", expand=True)
+
+            tk.Label(f_info, text=ach['name'], font=("Segoe UI", 11, "bold"), fg=TEXT_MAIN if (is_claimed or can_claim) else TEXT_MUTED, bg=card_bg).pack(anchor="w")
+            lbl_ach_desc = tk.Label(f_info, text=ach['desc'], font=("Segoe UI", 9), fg=TEXT_MUTED, bg=card_bg, justify="left")
+            lbl_ach_desc.pack(anchor="w", pady=(2, 0))
+            f_info.bind("<Configure>", lambda e, lbl=lbl_ach_desc: lbl.configure(wraplength=max(200, e.width - 10)))
 
     def claim_ach(self, ach_key):
         coins = self.data_mgr.claim_achievement(ach_key)
@@ -2255,7 +2273,7 @@ class DuoBisindoApp:
             play_sound("buy")
             self.refresh_header_stats()
             messagebox.showinfo("Pencapaian", f"Selamat! Anda berhasil mengklaim hadiah +{coins} Koin!")
-            self.render_achievements_screen()
+            self.show_screen("achievements")
 
 
 def main():
