@@ -12,9 +12,10 @@ import sys
 import time
 import math
 import random
+import datetime
 import threading
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, messagebox, simpledialog, font as tkfont
 
 try:
     import winsound
@@ -751,10 +752,28 @@ class DuoBisindoApp:
     # 1. SCREEN: PETA 10 LEVEL KURIKULUM MASTER
     def render_levels_screen(self):
         self._clear_content()
+        completed_stages = set(self.data_mgr.user.get('completed_stages', []))
+
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
         h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🗺️ Peta Kurikulum Master BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Pilih level untuk menuntaskan 10 stage pembelajaran dan latihan bertahap", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        if '10.10' in completed_stages:
+            tk.Button(
+                h_frame,
+                text="🏆 Lihat Sertifikat",
+                font=("Segoe UI", 10, "bold"),
+                fg="#131F24",
+                bg=ACCENT_GOLD,
+                activebackground="#E6AC00",
+                bd=0,
+                padx=14,
+                pady=7,
+                cursor="hand2",
+                command=self.show_graduation_certificate
+            ).pack(side="right", padx=(10, 0))
+
+        tk.Label(h_frame, text="🗺️ Peta Kurikulum Master BISINDO", font=("Segoe UI", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Pilih level untuk menuntaskan 10 stage pembelajaran dan latihan bertahap", font=("Segoe UI", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
 
         # Scrollable list levels
         canvas = tk.Canvas(self.content_area, bg=BG_DARK, highlightthickness=0)
@@ -766,8 +785,6 @@ class DuoBisindoApp:
 
         canvas.pack(side="left", fill="both", expand=True, padx=(35, 0), pady=10)
         scrollbar.pack(side="right", fill="y", padx=(0, 20), pady=10)
-
-        completed_stages = set(self.data_mgr.user.get('completed_stages', []))
 
         for idx, lvl in enumerate(LEVELS):
             is_unlocked = (idx == 0 or (lvl['id'] - 1) in self.data_mgr.user.get('completed_levels', []))
@@ -911,8 +928,11 @@ class DuoBisindoApp:
                     btn_act = tk.Button(right_f, text="Eja Nama Sendiri 🖐️", font=("Segoe UI", 9, "bold"), fg=self._contrast_fg(ACCENT_PURPLE), bg=ACCENT_PURPLE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_spell_own_name(s))
                     btn_act.pack(side="right")
                 elif stg['type'] == 'certificate':
-                    btn_act = tk.Button(right_f, text="Ujian Akhir & Sertifikat 🎓", font=("Segoe UI", 9, "bold"), fg="#FFFFFF", bg=ACCENT_RED, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_final_exam(s))
+                    btn_act = tk.Button(right_f, text="Ujian Ulang 🎓" if is_done else "Ujian Akhir & Sertifikat 🎓", font=("Segoe UI", 9, "bold"), fg="#FFFFFF", bg=ACCENT_RED, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_final_exam(s))
                     btn_act.pack(side="right")
+                    if is_done:
+                        btn_cert = tk.Button(right_f, text="🏆 Lihat Sertifikat", font=("Segoe UI", 9, "bold"), fg="#131F24", bg=ACCENT_GOLD, activebackground="#E6AC00", bd=0, padx=12, pady=6, cursor="hand2", command=self.show_graduation_certificate)
+                        btn_cert.pack(side="right", padx=(0, 6))
                 elif stg['type'] == 'spell_name':
                     btn_act = tk.Button(right_f, text="Tantangan Isyarat 🖐️", font=("Segoe UI", 9, "bold"), fg=self._contrast_fg(ACCENT_BLUE), bg=ACCENT_BLUE, bd=0, padx=12, pady=6, cursor="hand2", command=lambda s=stg: self.start_simulator_stage(s))
                     btn_act.pack(side="right")
@@ -1600,7 +1620,8 @@ class DuoBisindoApp:
         self.refresh_header_stats()
 
         if self.active_stage['type'] == 'certificate':
-            self.show_graduation_certificate()
+            lvl_obj = next(l for l in LEVELS if l['id'] == self.active_stage['level_id'])
+            self.show_graduation_certificate(on_close=lambda: self.show_level_detail(lvl_obj))
         else:
             msg = f"🎉 HEBAT! Anda berhasil menuntaskan {self.active_stage['title']} di Simulator Isyarat!\n\n"
             msg += f"Hadiah yang didapat:\n"
@@ -1611,43 +1632,106 @@ class DuoBisindoApp:
             messagebox.showinfo("Tantangan Selesai!", msg)
             self.show_level_detail(next(l for l in LEVELS if l['id'] == self.active_stage['level_id']))
 
-    def show_graduation_certificate(self):
+    def show_graduation_certificate(self, on_close=None):
+        u = self.data_mgr.user
+        username = (u.get('username') or 'Siswa DuoBasindo').strip()
+        nim = (u.get('nim') or '').strip()
+
         cert_win = tk.Toplevel(self.root)
-        cert_win.title("🎓 SERTIFIKAT KELULUSAN RESMI DUOBASINDO")
-        cert_win.geometry("820x580")
+        cert_win.title(f"🎓 Sertifikat Kelulusan DuoBasindo - {username}")
+        cert_win.geometry("850x655")
         cert_win.configure(bg=BG_DARK)
+        cert_win.resizable(False, False)
 
-        cf = tk.Frame(cert_win, bg=BG_CARD, highlightthickness=3, highlightbackground=ACCENT_GOLD, padx=40, pady=28)
-        cf.pack(fill="both", expand=True, padx=25, pady=25)
+        # Center modal cleanly
+        cert_win.update_idletasks()
+        sx = (cert_win.winfo_screenwidth() // 2) - 425
+        sy = max(10, (cert_win.winfo_screenheight() // 2) - 335)
+        cert_win.geometry(f"850x655+{sx}+{sy}")
 
-        logo_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_bisindo_transparent.png")
-        if os.path.exists(logo_path):
+        def _close():
+            cert_win.destroy()
+            if on_close:
+                on_close()
+
+        cert_win.protocol("WM_DELETE_WINDOW", _close)
+
+        # Footer tombol tutup (pack duluan di bottom agar selalu terlihat)
+        foot_bar = tk.Frame(cert_win, bg=BG_CARD, padx=18, pady=10, highlightthickness=1, highlightbackground=BORDER_COL)
+        foot_bar.pack(side="bottom", fill="x")
+
+        tk.Label(
+            foot_bar,
+            text=f"🎓 Penerima Sertifikat: {username}  •  Diterbitkan {datetime.date.today().strftime('%d/%m/%Y')}",
+            font=("Segoe UI", 9, "bold"),
+            fg=ACCENT_GOLD,
+            bg=BG_CARD
+        ).pack(side="left")
+
+        tk.Button(
+            foot_bar,
+            text="Tutup & Rayakan! 🎊",
+            font=("Segoe UI", 10, "bold"),
+            fg="#131F24",
+            bg=ACCENT_GOLD,
+            activebackground="#E6AC00",
+            bd=0,
+            padx=18,
+            pady=6,
+            cursor="hand2",
+            command=_close
+        ).pack(side="right")
+
+        tpl_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "sertifikat_template.png")
+        if os.path.exists(tpl_path):
             try:
-                raw_cert = tk.PhotoImage(file=logo_path)
-                cert_win._cert_logo = raw_cert.subsample(6, 6)
-                tk.Label(cf, image=cert_win._cert_logo, bg=BG_CARD).pack(pady=(0, 8))
+                tpl_img = tk.PhotoImage(file=tpl_path)
+                cert_win._cert_tpl_img = tpl_img
+                cw, ch = tpl_img.width(), tpl_img.height()
+
+                cv = tk.Canvas(cert_win, width=cw, height=ch, bg=BG_DARK, highlightthickness=0)
+                cv.pack(pady=(12, 6))
+                cv.create_image(cw // 2, ch // 2, image=tpl_img)
+
+                # Sesuaikan ukuran font otomatis agar nama panjang tetap muat rapi di area kosong
+                cx = cw // 2
+                cy_name = int(ch * 0.40)  # ~232px pada tinggi 580px
+                max_name_w = int(cw * 0.50)  # ~410px agar tidak menyentuh medali emas kanan
+                f_size = 28
+                name_font = tkfont.Font(family="Georgia", size=f_size, weight="bold", slant="italic")
+                while f_size > 15 and name_font.measure(username) > max_name_w:
+                    f_size -= 1
+                    name_font.configure(size=f_size)
+
+                # Shadow halus + teks emas krem agar menyatu dengan desain sertifikat
+                cv.create_text(cx + 2, cy_name + 2, text=username, font=name_font, fill="#071633")
+                cv.create_text(cx, cy_name, text=username, font=name_font, fill="#FFE596")
+
+                if nim and nim != '-':
+                    cv.create_text(
+                        cx, cy_name + 34,
+                        text=f"NIM: {nim}",
+                        font=("Georgia", 10, "bold"),
+                        fill="#D7E5FF"
+                    )
+
+                cv.create_text(
+                    cx, int(ch * 0.862),
+                    text=f"Issued: {datetime.date.today().strftime('%d %B %Y')}",
+                    font=("Georgia", 8, "italic"),
+                    fill="#D7B56D"
+                )
+                cert_win._cert_canvas = cv
+                return
             except Exception:
                 pass
 
-        tk.Label(cf, text="🎓 SERTIFIKAT KELULUSAN RESMI 🎓", font=("Helvetica", 20, "bold"), fg=ACCENT_GOLD, bg=BG_CARD).pack(pady=(0, 5))
-        tk.Label(cf, text="DuoBasindo • Indonesian Sign Language Mastery", font=("Helvetica", 11), fg=TEXT_MUTED, bg=BG_CARD).pack()
-
-        tk.Label(cf, text="Dengan bangga diberikan kepada:", font=("Helvetica", 11, "italic"), fg=TEXT_MAIN, bg=BG_CARD).pack(pady=(22, 5))
-        tk.Label(cf, text=self.data_mgr.user.get('username', 'Siswa DASPRO'), font=("Helvetica", 26, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(pady=(0, 15))
-
-        cert_text = (
-            "Atas keberhasilan menuntaskan seluruh 10 Level & 100 Stage Kurikulum Bahasa Isyarat Indonesia (BISINDO)\n"
-            "meliputi penguasaan abjad A-Z, angka, perkenalan, keluarga, aktivitas, percakapan natural,\n"
-            "serta lulus seluruh tantangan rekonstruksi gestur pada Simulator Isyarat Interaktif."
-        )
-        tk.Label(cf, text=cert_text, font=("Helvetica", 10), fg=TEXT_MAIN, bg=BG_CARD, justify="center").pack(pady=10)
-
-        f_foot = tk.Frame(cf, bg=BG_CARD)
-        f_foot.pack(side="bottom", fill="x", pady=(15, 0))
-        tk.Label(f_foot, text="Diterbitkan: 2026\nUniversitas Pendidikan Indonesia (UPI) Kampus Cibiru", font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD, justify="left").pack(side="left")
-        
-        btn_close = tk.Button(f_foot, text="Tutup & Rayakan! 🎊", font=("Helvetica", 11, "bold"), fg="#131F24", bg=ACCENT_GOLD, activebackground="#E6AC00", bd=0, padx=20, pady=8, cursor="hand2", command=cert_win.destroy)
-        btn_close.pack(side="right")
+        # Fallback bila template PNG tidak ditemukan
+        cf = tk.Frame(cert_win, bg=BG_CARD, highlightthickness=3, highlightbackground=ACCENT_GOLD, padx=40, pady=28)
+        cf.pack(fill="both", expand=True, padx=25, pady=25)
+        tk.Label(cf, text="🎓 SERTIFIKAT KELULUSAN RESMI 🎓", font=("Segoe UI", 20, "bold"), fg=ACCENT_GOLD, bg=BG_CARD).pack(pady=(10, 5))
+        tk.Label(cf, text="Dengan bangga diberikan kepada:", font=("Segoe UI", 11, "italic"), fg=TEXT_MAIN, bg=BG_CARD).pack(pady=(22, 5))
+        tk.Label(cf, text=username, font=("Georgia", 26, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(pady=(0, 15))
 
     # 5. SCREEN: GALERI VIDEO PERAGAAN ASLI BISINDO (DIPISAH PER SUBJEK)
     def render_sandbox_screen(self):
