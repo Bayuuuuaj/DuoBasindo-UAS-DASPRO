@@ -461,7 +461,16 @@ class DuoBisindoApp:
 
         title_col = tk.Frame(f_logo, bg=BG_CARD)
         title_col.pack(side="left")
-        tk.Label(title_col, text="DuoBasindo", font=("Segoe UI", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        logo_txt_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_text_transparent.png")
+        if os.path.exists(logo_txt_path):
+            try:
+                raw_txt = tk.PhotoImage(file=logo_txt_path)
+                self._logo_text_img = raw_txt.subsample(2, 2)
+                tk.Label(title_col, image=self._logo_text_img, bg=BG_CARD).pack(anchor="w", pady=(2, 0))
+            except Exception:
+                tk.Label(title_col, text="Duobisindo", font=("Segoe UI", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        else:
+            tk.Label(title_col, text="Duobisindo", font=("Segoe UI", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
         tk.Label(title_col, text="Kelompok 10 Jaya brok", font=("Segoe UI", 7, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
 
         # Status Bar Stats (Kanan - dipack lebih dulu agar tidak terpotong di kanan)
