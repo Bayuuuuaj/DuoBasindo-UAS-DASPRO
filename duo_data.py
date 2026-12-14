@@ -12,7 +12,16 @@ import random
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, 'data')
+VIDEOS_DIR = os.path.join(BASE_DIR, 'assets', 'videos')
 os.makedirs(DATA_DIR, exist_ok=True)
+
+
+def get_video_path(key):
+    """Mengembalikan path file animasi video (.gif) untuk huruf atau kosakata bila tersedia."""
+    if not key:
+        return None
+    p = os.path.join(VIDEOS_DIR, f"{key}.gif")
+    return p if os.path.exists(p) else None
 
 USER_FILE = os.path.join(DATA_DIR, 'duo_user.json')
 LEADERBOARD_FILE = os.path.join(DATA_DIR, 'duo_leaderboard.json')
@@ -243,8 +252,15 @@ VOCAB_DATA = {
     'ANGKA_4': {'title': 'Angka 4', 'desc': 'Empat jari tegak ke atas, ibu jari ditekuk ke dalam telapak.', 'tips': 'Buka 4 jari lurus, tekuk ibu jari ke dalam.', 'cat': 'Angka'},
     'ANGKA_5': {'title': 'Angka 5', 'desc': 'Kelima jari tangan terbuka lebar menghadap ke depan.', 'tips': 'Buka seluruh telapak tangan menghadap kamera.', 'cat': 'Angka'},
     'ANGKA_10': {'title': 'Angka 10', 'desc': 'Ibu jari mengacung (jempol) lalu digoyangkan ke samping.', 'tips': 'Acungkan jempol lalu gerakkan ke samping satu kali.', 'cat': 'Angka'},
-    'PULUHAN': {'title': 'Puluhan (20, 30..)', 'desc': 'Menunjukkan angka awal diikuti sentakan nol (0).', 'tips': 'Tunjukkan angka dasar lalu tutup jari membentuk 0.', 'cat': 'Angka'},
-    'RATUSAN': {'title': 'Ratusan (100..)', 'desc': 'Menunjukkan angka dasar lalu menggeser membentuk huruf C.', 'tips': 'Angka dasar lalu gerakkan melengkung ke kanan.', 'cat': 'Angka'},
+    'PULUHAN': {'title': 'Puluhan (20)', 'desc': 'Menunjukkan angka dua diikuti gerakan angka puluhan.', 'tips': 'Perhatikan gerakan tangan pada video peragaan angka 20.', 'cat': 'Angka'},
+    'ANGKA_30': {'title': 'Angka 30', 'desc': 'Isyarat angka tiga diikuti pola puluhan.', 'tips': 'Perhatikan transisi jari tiga ke puluhan.', 'cat': 'Angka'},
+    'ANGKA_40': {'title': 'Angka 40', 'desc': 'Isyarat angka empat diikuti pola puluhan.', 'tips': 'Tegakkan empat jari lalu lanjutkan pola puluhan.', 'cat': 'Angka'},
+    'ANGKA_50': {'title': 'Angka 50', 'desc': 'Isyarat angka lima diikuti pola puluhan.', 'tips': 'Buka lima jari lalu lanjutkan pola puluhan.', 'cat': 'Angka'},
+    'RATUSAN': {'title': 'Ratusan (100)', 'desc': 'Menunjukkan angka satu diikuti gerakan ratusan.', 'tips': 'Perhatikan gerakan jari pada video peragaan angka 100.', 'cat': 'Angka'},
+    'ANGKA_200': {'title': 'Angka 200', 'desc': 'Menunjukkan angka dua diikuti gerakan ratusan.', 'tips': 'Angka 2 lalu geser gerakan ratusan.', 'cat': 'Angka'},
+    'ANGKA_300': {'title': 'Angka 300', 'desc': 'Menunjukkan angka tiga diikuti gerakan ratusan.', 'tips': 'Angka 3 lalu geser gerakan ratusan.', 'cat': 'Angka'},
+    'ANGKA_400': {'title': 'Angka 400', 'desc': 'Menunjukkan angka empat diikuti gerakan ratusan.', 'tips': 'Angka 4 lalu geser gerakan ratusan.', 'cat': 'Angka'},
+    'ANGKA_500': {'title': 'Angka 500', 'desc': 'Menunjukkan angka lima diikuti gerakan ratusan.', 'tips': 'Angka 5 lalu geser gerakan ratusan.', 'cat': 'Angka'},
 
     # Salam & Perkenalan (Level 3)
     'HALO': {'title': 'Halo / Hai', 'desc': 'Telapak tangan terbuka di samping pelipis melambai ramah ke depan.', 'tips': 'Lambaikan tangan dari samping dahi ke arah depan.', 'cat': 'Salam'},
@@ -261,13 +277,17 @@ VOCAB_DATA = {
     'IBU': {'title': 'Ibu / Mama', 'desc': 'Ibu jari menyentuh dagu atau pipi bawah (zona bawah wajah).', 'tips': 'Sentuhkan ibu jari ke dagu atau rahang bawah (zona wanita).', 'cat': 'Keluarga'},
     'KAKAK': {'title': 'Kakak', 'desc': 'Isyarat saudara diikuti tangan diangkat naik (lebih tua).', 'tips': 'Tunjukkan isyarat saudara lalu naikkan tangan ke atas.', 'cat': 'Keluarga'},
     'ADIK': {'title': 'Adik', 'desc': 'Isyarat saudara diikuti tangan diturunkan (lebih muda).', 'tips': 'Tunjukkan isyarat saudara lalu turunkan tangan ke bawah.', 'cat': 'Keluarga'},
-    'TEMAN': {'title': 'Teman / Sahabat', 'desc': 'Kedua jari telunjuk saling mengait erat satu sama lain.', 'tips': 'Tautkan kedua telunjuk bergantian melambangkan persahabatan.', 'cat': 'Keluarga'},
+    'KAKEK': {'title': 'Kakek', 'desc': 'Isyarat laki-laki diikuti gerakan garis usia sepuh.', 'tips': 'Perhatikan gerakan tangan di area wajah dan depan dada pada video.', 'cat': 'Keluarga'},
+    'NENEK': {'title': 'Nenek', 'desc': 'Isyarat perempuan diikuti gerakan garis usia sepuh.', 'tips': 'Perhatikan gerakan tangan di area dagu dan depan dada pada video.', 'cat': 'Keluarga'},
+    'TEMAN': {'title': 'Teman', 'desc': 'Kedua jari telunjuk saling mengait erat satu sama lain.', 'tips': 'Tautkan kedua telunjuk bergantian melambangkan persahabatan.', 'cat': 'Keluarga'},
+    'SAHABAT': {'title': 'Sahabat', 'desc': 'Gerakan isyarat kedekatan erat untuk sahabat dekat.', 'tips': 'Ikuti gerakan kedua tangan pada video peragaan sahabat.', 'cat': 'Keluarga'},
     'GURU': {'title': 'Guru / Pengajar', 'desc': 'Kedua tangan di samping pelipis bergerak maju membagikan ilmu.', 'tips': 'Ujung jari menguncup di samping dahi lalu membuka ke depan.', 'cat': 'Keluarga'},
 
     # Aktivitas Sehari-hari (Level 5)
     'MAKAN': {'title': 'Makan', 'desc': 'Ujung jari menguncup digerakkan berulang menuju mulut.', 'tips': 'Kuncupkan jari seperti memegang makanan lalu arahkan ke bibir.', 'cat': 'Aktivitas'},
     'MINUM': {'title': 'Minum', 'desc': 'Tangan memegang cangkir imajiner lalu dimiringkan ke mulut.', 'tips': 'Bentuk cangkir dengan tangan lalu miringkan ke arah mulut.', 'cat': 'Aktivitas'},
     'TIDUR': {'title': 'Tidur', 'desc': 'Kedua telapak rapat di samping pipi sambil memiringkan kepala.', 'tips': 'Rapatkan tangan di pipi seperti bantal tidur.', 'cat': 'Aktivitas'},
+    'BANGUN': {'title': 'Bangun Tidur', 'desc': 'Gerakan membuka mata/badan tegak menandakan bangun dari tidur.', 'tips': 'Perhatikan ekspresi dan gerakan tangan saat bangun pada video.', 'cat': 'Aktivitas'},
     'BELAJAR': {'title': 'Belajar', 'desc': 'Tangan kiri membuka buku, tangan kanan memindahkan ilmu ke dahi.', 'tips': 'Sentuh telapak kiri mendatar lalu sentuhkan ke dahi berkali-kali.', 'cat': 'Aktivitas'},
     'BEKERJA': {'title': 'Bekerja', 'desc': 'Kedua pergelangan tangan saling mengetuk berulang.', 'tips': 'Ketukkan kepalan tangan kanan ke pergelangan tangan kiri.', 'cat': 'Aktivitas'},
     'OLAHRAGA': {'title': 'Olahraga / Bermain', 'desc': 'Kedua tangan mengepal mengayun riang seperti berlari.', 'tips': 'Kepalkan tangan dan ayunkan mantap di samping badan.', 'cat': 'Aktivitas'},
@@ -281,16 +301,26 @@ VOCAB_DATA = {
     'PESAN_MAKAN': {'title': 'Pesan Makanan', 'desc': 'Menunjuk buku menu lalu menunjuk ke arah pelayan ramah.', 'tips': 'Buka telapak menu lalu arahkan jari ke depan.', 'cat': 'Kuliner'},
 
     # Waktu, Hari, Cuaca (Level 7)
-    'SENIN': {'title': 'Hari Senin', 'desc': 'Tangan membentuk huruf S lalu digerakkan memutar kecil.', 'tips': 'Bentuk kepalan huruf S dan putar perlahan di depan dada.', 'cat': 'Waktu'},
+    'SENIN': {'title': 'Hari Senin', 'desc': 'Isyarat hari pertama dalam pekan (Senin).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Senin.', 'cat': 'Waktu'},
+    'SELASA': {'title': 'Hari Selasa', 'desc': 'Isyarat hari kedua dalam pekan (Selasa).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Selasa.', 'cat': 'Waktu'},
+    'RABU': {'title': 'Hari Rabu', 'desc': 'Isyarat hari ketiga dalam pekan (Rabu).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Rabu.', 'cat': 'Waktu'},
+    'KAMIS': {'title': 'Hari Kamis', 'desc': 'Isyarat hari keempat dalam pekan (Kamis).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Kamis.', 'cat': 'Waktu'},
+    'JUMAT': {'title': 'Hari Jumat', 'desc': 'Isyarat hari kelima dalam pekan (Jumat).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Jumat.', 'cat': 'Waktu'},
+    'SABTU': {'title': 'Hari Sabtu', 'desc': 'Isyarat hari keenam dalam pekan (Sabtu).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Sabtu.', 'cat': 'Waktu'},
+    'MINGGU': {'title': 'Hari Minggu', 'desc': 'Isyarat hari ketujuh dalam pekan (Minggu).', 'tips': 'Ikuti gerakan tangan pada video peragaan Hari Minggu.', 'cat': 'Waktu'},
     'HARI_INI': {'title': 'Hari Ini', 'desc': 'Kedua tangan terbuka telapak menghadap atas dihentakkan turun.', 'tips': 'Hentakkan kedua tangan ke bawah dengan tegas di depan tubuh.', 'cat': 'Waktu'},
     'BESOK': {'title': 'Besok', 'desc': 'Ibu jari di pipi bergerak melompat maju ke depan.', 'tips': 'Gerakkan jempol dari pipi melompat ke depan menandakan esok hari.', 'cat': 'Waktu'},
     'KEMARIN': {'title': 'Kemarin', 'desc': 'Ibu jari mengarah ke belakang bahu melewati pundak.', 'tips': 'Arahkan jempol ke belakang pundak menandakan waktu yang lalu.', 'cat': 'Waktu'},
     'HUJAN': {'title': 'Hujan', 'desc': 'Kedua tangan bergerak turun dari atas ke bawah sambil jari bergetar.', 'tips': 'Gerakkan jari-jari turun melambangkan rintik air hujan lebat.', 'cat': 'Waktu'},
+    'PANAS': {'title': 'Cuaca Panas', 'desc': 'Gerakan tangan menggambarkan hawa panas/terik.', 'tips': 'Ikuti gerakan tangan dan ekspresi wajah pada video Panas.', 'cat': 'Waktu'},
     'JANJI_TEMU': {'title': 'Janji Bertemu', 'desc': 'Kedua jari telunjuk bertemu tegak saling mengait di depan dada.', 'tips': 'Pertemukan kedua telunjuk di tengah tanda sepakat bertemu.', 'cat': 'Waktu'},
 
     # Tempat & Transportasi (Level 8)
     'RUMAH': {'title': 'Rumah', 'desc': 'Kedua telapak tangan bertemu membentuk atap segitiga di depan dada.', 'tips': 'Rapatkan ujung-ujung jari kedua tangan membentuk atap rumah.', 'cat': 'Tempat'},
     'SEKOLAH': {'title': 'Sekolah', 'desc': 'Isyarat rumah diikuti gerakan isyarat belajar (buku & dahi).', 'tips': 'Bentuk atap rumah lalu lakukan isyarat belajar.', 'cat': 'Tempat'},
+    'BUS': {'title': 'Bus', 'desc': 'Isyarat kendaraan umum bus dengan gerakan kemudi besar.', 'tips': 'Ikuti gerakan kedua tangan memegang setir bus pada video.', 'cat': 'Transportasi'},
+    'MOBIL': {'title': 'Mobil', 'desc': 'Isyarat mobil dengan gerakan memegang kemudi.', 'tips': 'Ikuti gerakan mengemudi mobil pada video.', 'cat': 'Transportasi'},
+    'MOTOR': {'title': 'Sepeda Motor', 'desc': 'Isyarat motor dengan gerakan memutar stang gas.', 'tips': 'Ikuti gerakan tangan memegang stang motor pada video.', 'cat': 'Transportasi'},
     'KIRI': {'title': 'Arah Kiri', 'desc': 'Jari telunjuk menunjuk tegas ke sisi kiri tubuh.', 'tips': 'Tunjuk ke sebelah kiri tubuh dengan mantap.', 'cat': 'Arah'},
     'KANAN': {'title': 'Arah Kanan', 'desc': 'Jari telunjuk menunjuk tegas ke sisi kanan tubuh.', 'tips': 'Tunjuk ke sebelah kanan tubuh dengan mantap.', 'cat': 'Arah'},
     'LURUS': {'title': 'Jalan Lurus', 'desc': 'Kedua telapak tangan tegak sejajar mendorong lurus ke depan.', 'tips': 'Dorong kedua telapak tangan maju ke depan secara lurus.', 'cat': 'Arah'},
@@ -449,8 +479,8 @@ def build_all_stages():
     l2_data = [
         ('2.1', 2, 1, 'Stage 1: Angka 1–10', 'Belajar isyarat angka dasar 1 sampai 10', 'vocab', ['ANGKA_1', 'ANGKA_2', 'ANGKA_3', 'ANGKA_4', 'ANGKA_5', 'ANGKA_10'], ['A', 'B', 'C']),
         ('2.2', 2, 2, 'Stage 2: Angka 11–20', 'Belajar angka belasan dan pola gerakannya', 'vocab', ['ANGKA_10', 'PULUHAN'], ['D', 'E', 'F']),
-        ('2.3', 2, 3, 'Stage 3: Bilangan Puluhan (20, 30..)', 'Isyarat puluhan dengan gerakan sentakan nol', 'vocab', ['PULUHAN'], ['G', 'H', 'I']),
-        ('2.4', 2, 4, 'Stage 4: Bilangan Ratusan (100, 200..)', 'Isyarat ratusan dengan pergeseran huruf C', 'vocab', ['RATUSAN'], ['J', 'K', 'L']),
+        ('2.3', 2, 3, 'Stage 3: Bilangan Puluhan (20, 30..)', 'Isyarat puluhan dari video angka 20 hingga 50', 'vocab', ['PULUHAN', 'ANGKA_30', 'ANGKA_40', 'ANGKA_50'], ['G', 'H', 'I']),
+        ('2.4', 2, 4, 'Stage 4: Bilangan Ratusan (100, 200..)', 'Isyarat ratusan dari video angka 100 hingga 500', 'vocab', ['RATUSAN', 'ANGKA_200', 'ANGKA_300', 'ANGKA_400', 'ANGKA_500'], ['J', 'K', 'L']),
         ('2.5', 2, 5, 'Stage 5: Menebak Angka dari Isyarat', 'Kuis interaktif menebak angka dari bentuk jari', 'quiz', ['ANGKA_1', 'ANGKA_2', 'ANGKA_5', 'ANGKA_10'], ['M', 'N', 'O']),
         ('2.6', 2, 6, 'Stage 6: Menyebutkan Jumlah Benda', 'Latihan menghitung jumlah objek dengan isyarat', 'quiz', ['ANGKA_2', 'ANGKA_3', 'ANGKA_4', 'ANGKA_5'], ['P', 'Q', 'R']),
         ('2.7', 2, 7, 'Stage 7: Usia & Nomor Telepon', 'Mengeja nomor telepon dan menyatakan umur', 'vocab', ['ANGKA_1', 'ANGKA_5', 'PULUHAN'], ['S', 'T', 'U']),
@@ -486,8 +516,8 @@ def build_all_stages():
     # === LEVEL 4: KELUARGA DAN ORANG TERDEKAT ===
     l4_data = [
         ('4.1', 4, 1, 'Stage 1: Keluarga Inti (Ayah, Ibu, Kakak, Adik)', 'Zona atas dahi (pria) vs bawah dagu (wanita)', 'vocab', ['AYAH', 'IBU', 'KAKAK', 'ADIK'], ['A', 'Y', 'A', 'H']),
-        ('4.2', 4, 2, 'Stage 2: Keluarga Besar (Kakek, Nenek, Paman)', 'Mengenal sebutan keluarga generasi sepuh', 'vocab', ['AYAH', 'IBU'], ['I', 'B', 'U']),
-        ('4.3', 4, 3, 'Stage 3: Teman, Guru, dan Tetangga', 'Isyarat orang-orang terdekat di kehidupan sehari-hari', 'vocab', ['TEMAN', 'GURU'], ['G', 'U', 'R', 'U']),
+        ('4.2', 4, 2, 'Stage 2: Keluarga Besar (Kakek & Nenek)', 'Mengenal sebutan kakek dan nenek dari video peragaan', 'vocab', ['KAKEK', 'NENEK', 'AYAH', 'IBU'], ['I', 'B', 'U']),
+        ('4.3', 4, 3, 'Stage 3: Teman, Sahabat, dan Guru', 'Isyarat orang-orang terdekat di kehidupan sehari-hari', 'vocab', ['TEMAN', 'SAHABAT', 'GURU'], ['G', 'U', 'R', 'U']),
         ('4.4', 4, 4, 'Stage 4: Menyebutkan Anggota Keluarga Sendiri', 'Latihan bercerita tentang ayah dan ibu', 'quiz', ['AYAH', 'IBU', 'KAKAK'], ['K', 'A', 'K', 'A']),
         ('4.5', 4, 5, 'Stage 5: Menanyakan Jumlah Saudara', 'Menanyakan berapa kakak atau adik yang dimiliki', 'quiz', ['ADIK', 'KAKAK'], ['A', 'D', 'I', 'K']),
         ('4.6', 4, 6, 'Stage 6: Profesi & Pekerjaan Keluarga', 'Membicarakan pekerjaan orang tua dengan isyarat', 'vocab', ['GURU'], ['K', 'E', 'R', 'J']),
@@ -505,7 +535,7 @@ def build_all_stages():
     # === LEVEL 5: AKTIVITAS SEHARI-HARI ===
     l5_data = [
         ('5.1', 5, 1, 'Stage 1: Makan dan Minum', 'Isyarat kebutuhan pokok sehari-hari', 'vocab', ['MAKAN', 'MINUM'], ['M', 'A', 'K', 'A']),
-        ('5.2', 5, 2, 'Stage 2: Tidur dan Bangun', 'Isyarat siklus istirahat dan pagi hari', 'vocab', ['TIDUR'], ['T', 'I', 'D', 'U']),
+        ('5.2', 5, 2, 'Stage 2: Tidur dan Bangun', 'Isyarat siklus istirahat tidur dan bangun pagi', 'vocab', ['TIDUR', 'BANGUN'], ['T', 'I', 'D', 'U']),
         ('5.3', 5, 3, 'Stage 3: Mandi dan Berpakaian', 'Aktivitas kebersihan diri di pagi hari', 'vocab', ['TIDUR', 'MAKAN'], ['P', 'A', 'G', 'I']),
         ('5.4', 5, 4, 'Stage 4: Belajar dan Bekerja', 'Aktivitas utama di sekolah dan kantor', 'vocab', ['BELAJAR', 'BEKERJA'], ['K', 'E', 'R', 'J']),
         ('5.5', 5, 5, 'Stage 5: Bermain dan Olahraga', 'Isyarat kegemaran dan waktu luang', 'vocab', ['OLAHRAGA'], ['M', 'A', 'I', 'N']),
@@ -542,11 +572,11 @@ def build_all_stages():
 
     # === LEVEL 7: WAKTU, HARI, DAN CUACA ===
     l7_data = [
-        ('7.1', 7, 1, 'Stage 1: Nama-Nama Hari (Senin - Minggu)', 'Pola pembentukan nama hari dalam BISINDO', 'vocab', ['SENIN', 'HARI_INI'], ['S', 'E', 'N', 'I']),
+        ('7.1', 7, 1, 'Stage 1: Nama-Nama Hari (Senin - Minggu)', 'Pola pembentukan 7 nama hari dalam BISINDO', 'vocab', ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU', 'MINGGU'], ['S', 'E', 'N', 'I']),
         ('7.2', 7, 2, 'Stage 2: Nama Bulan dan Musim', 'Isyarat pergantian bulan dan musim', 'vocab', ['SENIN'], ['B', 'U', 'L', 'A']),
         ('7.3', 7, 3, 'Stage 3: Jam & Pembagian Waktu (Pagi - Malam)', 'Menyatakan jam dan waktu pertemuan', 'vocab', ['HARI_INI'], ['J', 'A', 'M']),
         ('7.4', 7, 4, 'Stage 4: Kemarin, Hari Ini, dan Besok', 'Garis waktu: maju (depan) vs lampau (belakang)', 'vocab', ['HARI_INI', 'BESOK', 'KEMARIN'], ['H', 'A', 'R', 'I']),
-        ('7.5', 7, 5, 'Stage 5: Kondisi Cuaca (Hujan, Panas, Berawan)', 'Menggambarkan kondisi alam di luar ruangan', 'vocab', ['HUJAN'], ['H', 'U', 'J', 'A']),
+        ('7.5', 7, 5, 'Stage 5: Kondisi Cuaca (Hujan & Panas)', 'Menggambarkan kondisi cuaca hujan dan panas', 'vocab', ['HUJAN', 'PANAS'], ['H', 'U', 'J', 'A']),
         ('7.6', 7, 6, 'Stage 6: Menanyakan & Menjawab Jam', 'Dialog singkat menanyakan waktu sekarang', 'quiz', ['HARI_INI', 'SENIN'], ['W', 'A', 'K', 'T']),
         ('7.7', 7, 7, 'Stage 7: Membuat Janji Temu', 'Menyepakati hari dan jam bertemu teman', 'vocab', ['JANJI_TEMU', 'BESOK'], ['J', 'A', 'N', 'J']),
         ('7.8', 7, 8, 'Stage 8: Membicarakan Rencana Akhir Pekan', 'Merencanakan liburan dan aktivitas santai', 'quiz', ['BESOK', 'SENIN', 'HUJAN'], ['B', 'E', 'S', 'O']),
@@ -563,7 +593,7 @@ def build_all_stages():
     l8_data = [
         ('8.1', 8, 1, 'Stage 1: Tempat Umum (Sekolah, RS, Pasar)', 'Mengenal lokasi fasilitas publik penting', 'vocab', ['RUMAH', 'SEKOLAH'], ['K', 'O', 'T', 'A']),
         ('8.2', 8, 2, 'Stage 2: Petunjuk Arah (Kiri, Kanan, Lurus)', 'Orientasi spasial navigasi jalan raya', 'vocab', ['KIRI', 'KANAN', 'LURUS'], ['K', 'I', 'R', 'I']),
-        ('8.3', 8, 3, 'Stage 3: Kendaraan (Motor, Mobil, Bus, Kereta)', 'Isyarat moda transportasi darat dan udara', 'vocab', ['LURUS'], ['M', 'O', 'B', 'I']),
+        ('8.3', 8, 3, 'Stage 3: Kendaraan (Bus, Mobil, Motor)', 'Isyarat moda transportasi bus, mobil, dan motor', 'vocab', ['BUS', 'MOBIL', 'MOTOR'], ['M', 'O', 'B', 'I']),
         ('8.4', 8, 4, 'Stage 4: Benda & Rambu di Sekitar Jalan', 'Memperhatikan tanda lalu lintas dan jalan', 'quiz', ['KIRI', 'KANAN', 'LURUS'], ['J', 'A', 'L', 'A']),
         ('8.5', 8, 5, 'Stage 5: Menanyakan Lokasi dan Jalan', 'Cara bertanya arah kepada warga lokal', 'quiz', ['RUMAH', 'SEKOLAH', 'KIRI'], ['D', 'I', 'M', 'A']),
         ('8.6', 8, 6, 'Stage 6: Memberi Petunjuk Arah kepada Orang', 'Membimbing orang lain menemukan lokasi', 'quiz', ['KIRI', 'KANAN', 'LURUS'], ['D', 'E', 'K', 'A']),
@@ -655,8 +685,9 @@ def buat_sesi_soal(stage_id):
             random.shuffle(choices1)
             questions.append({
                 'type': 'pilih_huruf',
-                'prompt': f"Isyarat dengan bentuk berikut merupakan huruf apa?",
+                'prompt': f"Perhatikan video / petunjuk isyarat berikut! Ini merupakan huruf apa?",
                 'clue': f"💡 Tips: {info['tips']}\n(Kategori: {info['category']})",
+                'video_key': char,
                 'target': char,
                 'choices': choices1,
                 'explanation': f"Benar! Huruf {char}: {info['desc']}"
@@ -697,8 +728,9 @@ def buat_sesi_soal(stage_id):
             random.shuffle(choices1)
             questions.append({
                 'type': 'pilih_kata',
-                'prompt': f"Gerakan isyarat berikut memiliki arti apa?",
+                'prompt': f"Perhatikan video / gerakan isyarat berikut! Apa artinya?",
                 'clue': f"💡 Gerakan: {vinfo['desc']}\nTips: {vinfo['tips']}",
+                'video_key': vkey,
                 'target': vinfo['title'],
                 'choices': choices1,
                 'explanation': f"Tepat! Gerakan tersebut merupakan isyarat untuk '{vinfo['title']}'."

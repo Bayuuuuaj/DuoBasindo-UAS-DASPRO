@@ -239,6 +239,134 @@ class HandCanvasRenderer:
         cv.create_text(w // 2, h - 20, text=status_txt, fill=status_col, font=("Helvetica", 9, "italic"))
 
 
+class VideoGifPlayer(tk.Frame):
+    """Pemutar animasi video peragaan BISINDO (.gif) menggunakan Pure Python Tkinter."""
+    def __init__(self, master, bg="#0F172A", show_controls=True, **kwargs):
+        super().__init__(master, bg=bg, **kwargs)
+        self._bg = bg
+        self._frames = []
+        self._idx = 0
+        self._playing = True
+        self._slow = False
+        self._after_id = None
+        self._current_key = None
+
+        if show_controls:
+            bar = tk.Frame(self, bg=BG_CARD_LIGHT, padx=8, pady=5)
+            bar.pack(fill="x", side="bottom")
+            self.btn_play = tk.Button(
+                bar, text="⏸ Jeda", font=("Segoe UI", 8, "bold"),
+                fg=TEXT_MAIN, bg=BG_CARD, bd=0, padx=10, pady=3, cursor="hand2",
+                command=self.toggle_play
+            )
+            self.btn_play.pack(side="left")
+
+            self.btn_speed = tk.Button(
+                bar, text="🐢 0.5x Lambat", font=("Segoe UI", 8, "bold"),
+                fg=ACCENT_BLUE, bg=BG_CARD, bd=0, padx=10, pady=3, cursor="hand2",
+                command=self.toggle_speed
+            )
+            self.btn_speed.pack(side="left", padx=6)
+
+            self.lbl_badge = tk.Label(
+                bar, text="🎥 Video Peragaan Asli", font=("Segoe UI", 8, "bold"),
+                fg=ACCENT_GREEN, bg=BG_CARD_LIGHT
+            )
+            self.lbl_badge.pack(side="right")
+
+        self.lbl_video = tk.Label(self, bg=bg, fg=TEXT_MUTED, font=("Segoe UI", 10))
+        self.lbl_video.pack(fill="both", expand=True, padx=6, pady=6)
+
+        self.bind("<Destroy>", self._on_destroy)
+
+    def _on_destroy(self, _event=None):
+        self.stop()
+        self._frames = []
+
+    def stop(self):
+        if self._after_id:
+            try:
+                self.after_cancel(self._after_id)
+            except Exception:
+                pass
+            self._after_id = None
+
+    def load_video(self, key, fallback_text="Video peragaan belum tersedia untuk item ini."):
+        self.stop()
+        self._frames = []
+        self._idx = 0
+        self._playing = True
+        self._current_key = key
+
+        if hasattr(self, 'btn_play') and self.btn_play.winfo_exists():
+            self.btn_play.configure(text="⏸ Jeda")
+
+        path = duo_data.get_video_path(key)
+        if not path:
+            self.lbl_video.configure(image="", text=fallback_text)
+            if hasattr(self, 'lbl_badge') and self.lbl_badge.winfo_exists():
+                self.lbl_badge.configure(text="Panduan Teks", fg=TEXT_MUTED)
+            return False
+
+        frames = []
+        idx = 0
+        while True:
+            try:
+                frame = tk.PhotoImage(file=path, format=f"gif -index {idx}")
+                frames.append(frame)
+                idx += 1
+            except tk.TclError:
+                break
+
+        if not frames:
+            self.lbl_video.configure(image="", text=fallback_text)
+            return False
+
+        self._frames = frames
+        self.lbl_video.configure(text="", image=self._frames[0])
+        if hasattr(self, 'lbl_badge') and self.lbl_badge.winfo_exists():
+            self.lbl_badge.configure(text=f"🎥 Video Asli ({len(frames)} frame)", fg=ACCENT_GREEN)
+        self._schedule_next()
+        return True
+
+    def _schedule_next(self):
+        if not self._playing or len(self._frames) <= 1:
+            return
+        if not self.winfo_exists() or not self.lbl_video.winfo_exists():
+            return
+        delay = 220 if self._slow else 110
+        self._after_id = self.after(delay, self._next_frame)
+
+    def _next_frame(self):
+        self._after_id = None
+        if not self._playing or not self._frames:
+            return
+        if not self.winfo_exists() or not self.lbl_video.winfo_exists():
+            return
+        self._idx = (self._idx + 1) % len(self._frames)
+        self.lbl_video.configure(image=self._frames[self._idx])
+        self._schedule_next()
+
+    def toggle_play(self):
+        if not self._frames:
+            return
+        self._playing = not self._playing
+        if hasattr(self, 'btn_play') and self.btn_play.winfo_exists():
+            self.btn_play.configure(text="⏸ Jeda" if self._playing else "▶ Putar")
+        if self._playing:
+            self._schedule_next()
+        else:
+            self.stop()
+
+    def toggle_speed(self):
+        self._slow = not self._slow
+        if hasattr(self, 'btn_speed') and self.btn_speed.winfo_exists():
+            if self._slow:
+                self.btn_speed.configure(text="⚡ 1x Normal", fg=ACCENT_GOLD)
+            else:
+                self.btn_speed.configure(text="🐢 0.5x Lambat", fg=ACCENT_BLUE)
+
+
 class DuoBisindoApp:
     def __init__(self, root):
         self.root = root
@@ -331,18 +459,18 @@ class DuoBisindoApp:
         title_col = tk.Frame(f_logo, bg=BG_CARD)
         title_col.pack(side="left")
         tk.Label(title_col, text="DuoBasindo", font=("Segoe UI", 14, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
-        tk.Label(title_col, text="BISINDO x DASPRO 2026", font=("Segoe UI", 7, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
+        tk.Label(title_col, text="Kelompok 10 Jaya brok", font=("Segoe UI", 7, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(anchor="w")
 
         # Status Bar Stats (Kanan - dipack lebih dulu agar tidak terpotong di kanan)
         self.stats_frame = tk.Frame(self.header, bg=BG_CARD)
-        self.stats_frame.pack(side="right", padx=(6, 12))
+        self.stats_frame.pack(side="right", padx=(4, 10))
 
         # Tombol Profil / Login Aktif di Header (Tengah-Kiri)
-        self.profile_btn_frame = tk.Frame(self.header, bg=BG_CARD_LIGHT, padx=8, pady=3, highlightthickness=1, highlightbackground=ACCENT_GREEN, cursor="hand2")
-        self.profile_btn_frame.pack(side="left", padx=8)
+        self.profile_btn_frame = tk.Frame(self.header, bg=BG_CARD_LIGHT, padx=7, pady=3, highlightthickness=1, highlightbackground=ACCENT_GREEN, cursor="hand2")
+        self.profile_btn_frame.pack(side="left", padx=6)
         self.profile_btn_frame.bind("<Button-1>", lambda e: self.show_login_dialog())
 
-        self.lbl_profile_avatar = tk.Label(self.profile_btn_frame, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 11), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
+        self.lbl_profile_avatar = tk.Label(self.profile_btn_frame, text=self.data_mgr.user.get('avatar', '🧑‍💻'), font=("Segoe UI Emoji", 10), fg=TEXT_MAIN, bg=BG_CARD_LIGHT)
         self.lbl_profile_avatar.pack(side="left")
         self.lbl_profile_avatar.bind("<Button-1>", lambda e: self.show_login_dialog())
 
@@ -351,7 +479,7 @@ class DuoBisindoApp:
         self.lbl_profile_name.bind("<Button-1>", lambda e: self.show_login_dialog())
 
         btn_switch = tk.Button(self.profile_btn_frame, text="Ganti", font=("Segoe UI", 8, "bold"), fg=ACCENT_GREEN, bg=BG_CARD_LIGHT, bd=0, padx=4, pady=1, cursor="hand2", command=self.show_login_dialog)
-        btn_switch.pack(side="left", padx=(4, 0))
+        btn_switch.pack(side="left", padx=(3, 0))
 
         self.refresh_header_stats()
 
@@ -370,23 +498,23 @@ class DuoBisindoApp:
             w.destroy()
 
         # Streak
-        f_streak = tk.Frame(self.stats_frame, bg="#1E1200", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_FLAME)
-        f_streak.pack(side="left", padx=3)
+        f_streak = tk.Frame(self.stats_frame, bg="#1E1200", padx=7, pady=3, highlightthickness=1, highlightbackground=ACCENT_FLAME)
+        f_streak.pack(side="left", padx=2)
         tk.Label(f_streak, text=f"🔥 {u.get('streak', 1)} Hari", font=("Segoe UI", 9, "bold"), fg=ACCENT_FLAME, bg="#1E1200").pack()
 
         # Koin
-        f_coins = tk.Frame(self.stats_frame, bg="#1E1700", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_GOLD)
-        f_coins.pack(side="left", padx=3)
+        f_coins = tk.Frame(self.stats_frame, bg="#1E1700", padx=7, pady=3, highlightthickness=1, highlightbackground=ACCENT_GOLD)
+        f_coins.pack(side="left", padx=2)
         tk.Label(f_coins, text=f"🪙 {u.get('coins', 0)}", font=("Segoe UI", 9, "bold"), fg=ACCENT_GOLD, bg="#1E1700").pack()
 
         # XP
-        f_xp = tk.Frame(self.stats_frame, bg="#001A26", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_BLUE)
-        f_xp.pack(side="left", padx=3)
+        f_xp = tk.Frame(self.stats_frame, bg="#001A26", padx=7, pady=3, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+        f_xp.pack(side="left", padx=2)
         tk.Label(f_xp, text=f"⚡ {u.get('xp', 0)} XP", font=("Segoe UI", 9, "bold"), fg=ACCENT_BLUE, bg="#001A26").pack()
 
         # Nyawa / Lives (dapat diklik untuk pulihkan / pakai Extra Life)
-        f_lives = tk.Frame(self.stats_frame, bg="#200A0A", padx=9, pady=4, highlightthickness=1, highlightbackground=ACCENT_RED, cursor="hand2")
-        f_lives.pack(side="left", padx=3)
+        f_lives = tk.Frame(self.stats_frame, bg="#200A0A", padx=7, pady=3, highlightthickness=1, highlightbackground=ACCENT_RED, cursor="hand2")
+        f_lives.pack(side="left", padx=2)
         lbl_lives = tk.Label(f_lives, text=f"💖 {u.get('lives', 5)}", font=("Segoe UI", 9, "bold"), fg=ACCENT_RED, bg="#200A0A", cursor="hand2")
         lbl_lives.pack()
         f_lives.bind("<Button-1>", lambda e: self.handle_lives_click())
@@ -417,7 +545,7 @@ class DuoBisindoApp:
 
         menu_items = [
             ("🗺️  Peta Level", "levels"),
-            ("🖐️  Simulator", "sandbox"),
+            ("🎥  Video Isyarat", "sandbox"),
             ("🃏  Flashcards", "flashcards"),
             ("🏪  Toko Power", "shop"),
             ("🏆  Peringkat", "leaderboard"),
@@ -849,36 +977,19 @@ class DuoBisindoApp:
         btn_skip = tk.Button(top_bar, text="Langsung Latihan ⏭️", font=("Helvetica", 9, "bold"), fg=ACCENT_BLUE, bg=BG_CARD, bd=0, padx=12, pady=5, cursor="hand2", command=lambda: self.start_guided_practice(stage))
         btn_skip.pack(side="right")
 
-        # Card Pengenalan
-        card = tk.Frame(mat_box, bg=BG_CARD, highlightthickness=2, highlightbackground=ACCENT_BLUE, padx=40, pady=25)
+        # Card Pengenalan (Teks Kiri + Video Peragaan Kanan)
+        card = tk.Frame(mat_box, bg=BG_CARD, highlightthickness=2, highlightbackground=ACCENT_BLUE, padx=30, pady=22)
         card.pack(fill="both", expand=True)
 
-        badge_txt = f"Kategori: {info.get('category', info.get('cat', 'BISINDO'))}"
-        tk.Label(card, text=badge_txt, font=("Helvetica", 10, "bold"), fg=ACCENT_GOLD, bg=BG_CARD_LIGHT, padx=10, pady=4).pack(anchor="w")
-
-        tk.Label(card, text=info.get('title', key), font=("Helvetica", 36, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w", pady=(15, 5))
-
-        # Deskripsi Bentuk Tangan
-        f_desc = tk.Frame(card, bg=BG_CARD)
-        f_desc.pack(fill="x", pady=10)
-        tk.Label(f_desc, text="🖐️ Bentuk Gerakan Tangan:", font=("Helvetica", 11, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
-        tk.Label(f_desc, text=info.get('desc', '-'), font=("Helvetica", 11), fg=TEXT_MAIN, bg=BG_CARD, wraplength=800, justify="left").pack(anchor="w", pady=(4, 0))
-
-        # Tips Posisi & Kontak
-        f_tips = tk.Frame(card, bg="#0F2733", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=18, pady=12)
-        f_tips.pack(fill="x", pady=15)
-        tk.Label(f_tips, text="💡 Tips Kontak & Posisi Jari:", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg="#0F2733").pack(anchor="w")
-        tk.Label(f_tips, text=info.get('tips', '-'), font=("Helvetica", 10), fg=TEXT_MAIN, bg="#0F2733", wraplength=780, justify="left").pack(anchor="w", pady=(3, 0))
-
-        # Tombol Aksi Bawah
+        # Tombol Aksi Bawah (dipack duluan di bottom agar selalu terlihat)
         bot_bar = tk.Frame(card, bg=BG_CARD)
-        bot_bar.pack(side="bottom", fill="x", pady=(20, 0))
+        bot_bar.pack(side="bottom", fill="x", pady=(16, 0))
 
         if slide_idx > 0:
             btn_prev_mat = tk.Button(
                 bot_bar,
                 text="← Sebelumnya",
-                font=("Helvetica", 10, "bold"),
+                font=("Segoe UI", 10, "bold"),
                 fg=TEXT_MAIN,
                 bg=BG_CARD_LIGHT,
                 bd=0,
@@ -892,18 +1003,54 @@ class DuoBisindoApp:
         btn_next = tk.Button(
             bot_bar,
             text="Mengerti, Lanjut ➔" if slide_idx + 1 < len(items) else "Selesai Materi & Mulai Latihan 🚀",
-            font=("Helvetica", 12, "bold"),
+            font=("Segoe UI", 11, "bold"),
             fg="#131F24",
             bg=ACCENT_GREEN,
             activebackground=ACCENT_GREEN_DARK,
             activeforeground="#FFFFFF",
             bd=0,
-            padx=28,
-            pady=11,
+            padx=26,
+            pady=10,
             cursor="hand2",
             command=lambda: self.show_stage_material(stage, slide_idx + 1)
         )
         btn_next.pack(side="right")
+
+        mat_body = tk.Frame(card, bg=BG_CARD)
+        mat_body.pack(fill="both", expand=True)
+
+        # Panel Video Peragaan Asli di Kanan
+        if duo_data.get_video_path(key):
+            vid_panel = tk.Frame(mat_body, bg="#0F172A", highlightthickness=2, highlightbackground=ACCENT_GREEN, width=445)
+            vid_panel.pack(side="right", fill="y", padx=(18, 0))
+            vid_panel.pack_propagate(False)
+            player = VideoGifPlayer(vid_panel, bg="#0F172A")
+            player.pack(fill="both", expand=True)
+            player.load_video(key)
+
+        info_col = tk.Frame(mat_body, bg=BG_CARD)
+        info_col.pack(side="left", fill="both", expand=True)
+
+        badge_txt = f"Kategori: {info.get('category', info.get('cat', 'BISINDO'))}"
+        tk.Label(info_col, text=badge_txt, font=("Segoe UI", 10, "bold"), fg=ACCENT_GOLD, bg=BG_CARD_LIGHT, padx=10, pady=4).pack(anchor="w")
+
+        tk.Label(info_col, text=info.get('title', key), font=("Segoe UI", 28, "bold"), fg=TEXT_MAIN, bg=BG_CARD).pack(anchor="w", pady=(12, 5))
+
+        # Deskripsi Bentuk Tangan
+        f_desc = tk.Frame(info_col, bg=BG_CARD)
+        f_desc.pack(fill="x", pady=8)
+        tk.Label(f_desc, text="🖐️ Bentuk Gerakan Tangan:", font=("Segoe UI", 11, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
+        lbl_m_desc = tk.Label(f_desc, text=info.get('desc', '-'), font=("Segoe UI", 11), fg=TEXT_MAIN, bg=BG_CARD, justify="left")
+        lbl_m_desc.pack(anchor="w", pady=(4, 0))
+
+        # Tips Posisi & Kontak
+        f_tips = tk.Frame(info_col, bg="#0F2733", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=16, pady=12)
+        f_tips.pack(fill="x", pady=12)
+        tk.Label(f_tips, text="💡 Tips Kontak & Posisi Jari:", font=("Segoe UI", 10, "bold"), fg=ACCENT_BLUE, bg="#0F2733").pack(anchor="w")
+        lbl_m_tips = tk.Label(f_tips, text=info.get('tips', '-'), font=("Segoe UI", 10), fg=TEXT_MAIN, bg="#0F2733", justify="left")
+        lbl_m_tips.pack(anchor="w", pady=(3, 0))
+
+        info_col.bind("<Configure>", lambda e: (lbl_m_desc.configure(wraplength=max(240, e.width - 20)), lbl_m_tips.configure(wraplength=max(220, e.width - 40))))
 
     def start_guided_practice(self, stage):
         self.practice_queue = duo_data.buat_sesi_soal(stage['id'])
@@ -964,19 +1111,37 @@ class DuoBisindoApp:
         progress = int(((self.practice_total - remaining) / max(1, self.practice_total)) * 100)
         self.prac_pbar['value'] = progress
 
-        tk.Label(self.q_container, text=current_q.get('prompt', 'Pilihlah jawaban yang benar:'), font=("Helvetica", 14, "bold"), fg=TEXT_MAIN, bg=BG_CARD, wraplength=800, justify="left").pack(anchor="w", pady=(0, 10))
+        tk.Label(self.q_container, text=current_q.get('prompt', 'Pilihlah jawaban yang benar:'), font=("Segoe UI", 14, "bold"), fg=TEXT_MAIN, bg=BG_CARD, wraplength=760, justify="left").pack(anchor="w", pady=(0, 8))
+
+        q_body = tk.Frame(self.q_container, bg=BG_CARD)
+        q_body.pack(fill="both", expand=True)
+
+        # Jika soal tebak visual punya video, tampilkan Video Peragaan di sisi kanan
+        vkey = current_q.get('video_key')
+        if vkey and duo_data.get_video_path(vkey):
+            q_vid_box = tk.Frame(q_body, bg="#0F172A", highlightthickness=2, highlightbackground=ACCENT_BLUE, width=445)
+            q_vid_box.pack(side="right", fill="y", padx=(16, 0), pady=4)
+            q_vid_box.pack_propagate(False)
+            q_player = VideoGifPlayer(q_vid_box, bg="#0F172A")
+            q_player.pack(fill="both", expand=True)
+            q_player.load_video(vkey)
+
+        q_left = tk.Frame(q_body, bg=BG_CARD)
+        q_left.pack(side="left", fill="both", expand=True)
 
         if current_q.get('clue'):
-            clue_box = tk.Frame(self.q_container, bg="#0F2733", padx=14, pady=8, highlightthickness=1, highlightbackground=ACCENT_BLUE)
-            clue_box.pack(fill="x", pady=(0, 15))
-            tk.Label(clue_box, text=current_q['clue'], font=("Helvetica", 9), fg=TEXT_MAIN, bg="#0F2733", wraplength=760, justify="left").pack(anchor="w")
+            clue_box = tk.Frame(q_left, bg="#0F2733", padx=14, pady=8, highlightthickness=1, highlightbackground=ACCENT_BLUE)
+            clue_box.pack(fill="x", pady=(0, 12))
+            lbl_clue = tk.Label(clue_box, text=current_q['clue'], font=("Segoe UI", 9), fg=TEXT_MAIN, bg="#0F2733", justify="left")
+            lbl_clue.pack(anchor="w")
+            clue_box.bind("<Configure>", lambda e, lbl=lbl_clue: lbl.configure(wraplength=max(220, e.width - 28)))
 
         # Choice Buttons (Gen Z Duolingo pill-card style dengan highlight border)
         lvl_obj = next((l for l in LEVELS if l['id'] == self.active_stage['level_id']), None)
         lvl_col = lvl_obj['color'] if lvl_obj else ACCENT_BLUE
 
-        f_choices = tk.Frame(self.q_container, bg=BG_CARD)
-        f_choices.pack(fill="both", expand=True, pady=10)
+        f_choices = tk.Frame(q_left, bg=BG_CARD)
+        f_choices.pack(fill="both", expand=True, pady=6)
 
         self.practice_choice_widgets = {}
         for idx, choice in enumerate(current_q['choices']):
@@ -1173,13 +1338,21 @@ class DuoBisindoApp:
         body_frame = tk.Frame(ch_frame, bg=BG_DARK)
         body_frame.pack(fill="both", expand=True)
 
-        # Bagian Kiri: Tkinter Canvas Simulator Tangan
-        sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=BORDER_COL)
-        sim_box.pack(side="left", fill="both", expand=True, padx=(0, 15))
+        # Bagian Kiri: Video Peragaan Asli + Status Konfigurasi Sendi
+        self.sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=BORDER_COL)
+        self.sim_box.pack(side="left", fill="both", expand=True, padx=(0, 15))
 
-        self.hand_canvas = tk.Canvas(sim_box, bg="#0F172A", highlightthickness=0)
-        self.hand_canvas.pack(fill="both", expand=True)
-        self.hand_canvas.bind("<Configure>", lambda e: self.update_canvas_preview())
+        tk.Label(self.sim_box, text="🎥 VIDEO PERAGAAN ASLI BISINDO", font=("Segoe UI", 10, "bold"), fg=ACCENT_BLUE, bg="#0F172A").pack(pady=(12, 4))
+
+        self.sim_video_player = VideoGifPlayer(self.sim_box, bg="#0F172A")
+        self.sim_video_player.pack(fill="both", expand=True, padx=12, pady=6)
+
+        self.sim_status_bar = tk.Frame(self.sim_box, bg=BG_CARD, padx=14, pady=10, highlightthickness=1, highlightbackground=BORDER_COL)
+        self.sim_status_bar.pack(fill="x", side="bottom", padx=12, pady=(4, 12))
+        self.lbl_sim_cfg = tk.Label(self.sim_status_bar, text="⚙️ Atur parameter sendi tangan sesuai video di atas", font=("Segoe UI", 9, "bold"), fg=TEXT_MAIN, bg=BG_CARD, justify="left")
+        self.lbl_sim_cfg.pack(anchor="w")
+        self.lbl_sim_valid = tk.Label(self.sim_status_bar, text="Cocokkan jumlah tangan, telunjuk, jempol, jari lain, dan kontak.", font=("Segoe UI", 8), fg=TEXT_MUTED, bg=BG_CARD, justify="left")
+        self.lbl_sim_valid.pack(anchor="w", pady=(2, 0))
 
         # Bagian Kanan: Panel Kontrol & Aturan Isyarat
         ctrl_panel = tk.Frame(body_frame, bg=BG_CARD, width=420, highlightthickness=1, highlightbackground=BORDER_COL, padx=20, pady=15)
@@ -1262,22 +1435,24 @@ class DuoBisindoApp:
         self.run_timer()
 
     def update_canvas_preview(self, is_success=False):
-        if not hasattr(self, 'hand_canvas') or not self.hand_canvas.winfo_exists():
-            return
-        w = self.hand_canvas.winfo_width()
-        h = self.hand_canvas.winfo_height()
-        if w < 50:
-            w = 560
-        if h < 50:
-            h = 480
-
         h_count = self.sim_hands_var.get()
         idx_p = self.sim_index_var.get()
         thb_p = self.sim_thumb_var.get()
         oth_p = self.sim_others_var.get()
-        con_p = self.sim_contact_var.get()
+        con_p = self.sim_contact_var.get() if h_count == 2 else "tidak_ada"
 
-        HandCanvasRenderer.render(self.hand_canvas, w, h, h_count, idx_p, thb_p, oth_p, con_p, is_success=is_success)
+        if hasattr(self, 'sim_box') and self.sim_box.winfo_exists():
+            self.sim_box.configure(highlightbackground=ACCENT_GREEN if is_success else BORDER_COL)
+        if hasattr(self, 'lbl_sim_cfg') and self.lbl_sim_cfg.winfo_exists():
+            self.lbl_sim_cfg.configure(
+                text=f"Konfigurasi Dipilih: {h_count} Tangan  •  Telunjuk: {idx_p}  •  Jempol: {thb_p}  •  Lain: {oth_p}  •  Kontak: {con_p}",
+                fg=ACCENT_GREEN if is_success else TEXT_MAIN
+            )
+        if hasattr(self, 'lbl_sim_valid') and self.lbl_sim_valid.winfo_exists():
+            if is_success:
+                self.lbl_sim_valid.configure(text="✅ Konfigurasi Tervalidasi Sesuai Kaidah BISINDO!", fg=ACCENT_GREEN)
+            else:
+                self.lbl_sim_valid.configure(text="⚙️ Sesuaikan kontrol di samping agar cocok dengan video peragaan, lalu klik Uji Konfigurasi.", fg=TEXT_MUTED)
 
     def update_sim_target_display(self):
         if self.current_target_idx >= len(self.target_letters):
@@ -1295,7 +1470,9 @@ class DuoBisindoApp:
         else:
             self.lbl_hint_text.configure(text="💡 Gunakan power-up Hint untuk membuka konfigurasi detail!")
 
-        self.root.after(100, self.update_canvas_preview)
+        if hasattr(self, 'sim_video_player') and self.sim_video_player.winfo_exists():
+            self.sim_video_player.load_video(target_char)
+        self.update_canvas_preview(is_success=False)
 
     def verify_sim_configuration(self):
         target_char = self.target_letters[self.current_target_idx]
@@ -1472,123 +1649,229 @@ class DuoBisindoApp:
         btn_close = tk.Button(f_foot, text="Tutup & Rayakan! 🎊", font=("Helvetica", 11, "bold"), fg="#131F24", bg=ACCENT_GOLD, activebackground="#E6AC00", bd=0, padx=20, pady=8, cursor="hand2", command=cert_win.destroy)
         btn_close.pack(side="right")
 
-    # 5. SCREEN: LABORATORIUM VIRTUAL HAND SIMULATOR (A-Z)
+    # 5. SCREEN: GALERI VIDEO PERAGAAN ASLI BISINDO (DIPISAH PER SUBJEK)
     def render_sandbox_screen(self):
         self._clear_content()
+        if not hasattr(self, 'sandbox_subject'):
+            self.sandbox_subject = 'abjad'
+
+        subjects = [
+            ('abjad', '🔤 Abjad', ACCENT_GREEN, None),
+            ('angka', '🔢 Angka', '#1CB0F6', {'Angka'}),
+            ('salam', '🤝 Salam', '#FF9600', {'Salam'}),
+            ('keluarga', '👨‍👩‍👧 Keluarga', '#CE82FF', {'Keluarga'}),
+            ('aktivitas', '🏃 Aktivitas', '#FFC800', {'Aktivitas'}),
+            ('kuliner', '🍲 Kuliner', '#FF4B4B', {'Kuliner'}),
+            ('waktu', '⏰ Waktu', '#00CD9C', {'Waktu'}),
+            ('tempat', '🚗 Tempat', '#2B70C9', {'Tempat', 'Transportasi', 'Bantuan'}),
+            ('emosi', '🎭 Emosi', '#FF86D0', {'Emosi'}),
+            ('dialog', '💬 Dialog', '#58CC02', {'Dialog'}),
+        ]
+        subj_map = {k: (label, col, cats) for k, label, col, cats in subjects}
+        if self.sandbox_subject not in subj_map:
+            self.sandbox_subject = 'abjad'
+        cur_label, cur_col, cur_cats = subj_map[self.sandbox_subject]
+
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
-        h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🖐️ Laboratorium Virtual Hand Simulator (A–Z)", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Pilih huruf untuk melihat dan bereksperimen dengan rekonstruksi geometris bentuk tangan!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+        h_frame.pack(fill="x", padx=28, pady=(16, 6))
+        tk.Label(h_frame, text="🎥 Video Peragaan Asli BISINDO (Per Subjek)", font=("Segoe UI", 17, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Pilih subjek pembelajaran di bawah untuk menonton video peragaan BISINDO yang jernih!", font=("Segoe UI", 9), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+
+        # Bar Pilihan Subjek (2 baris x 5 kolom agar rapi & tidak penuh)
+        subj_bar = tk.Frame(self.content_area, bg=BG_DARK)
+        subj_bar.pack(fill="x", padx=28, pady=(4, 8))
+        for col_i in range(5):
+            subj_bar.grid_columnconfigure(col_i, weight=1)
+
+        for idx, (s_key, s_lbl, s_col, _cats) in enumerate(subjects):
+            is_act = (s_key == self.sandbox_subject)
+            btn_s = tk.Button(
+                subj_bar,
+                text=s_lbl,
+                font=("Segoe UI", 9, "bold"),
+                fg=self._contrast_fg(s_col) if is_act else TEXT_MAIN,
+                bg=s_col if is_act else BG_CARD,
+                activebackground=BG_CARD_LIGHT,
+                bd=0,
+                pady=6,
+                cursor="hand2",
+                command=lambda sk=s_key: self._switch_sandbox_mode(sk)
+            )
+            btn_s.grid(row=idx // 5, column=idx % 5, padx=3, pady=3, sticky="ew")
 
         body_frame = tk.Frame(self.content_area, bg=BG_DARK)
-        body_frame.pack(fill="both", expand=True, padx=35, pady=10)
+        body_frame.pack(fill="both", expand=True, padx=28, pady=(4, 14))
 
-        # Canvas Simulator
-        sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=BORDER_COL)
-        sim_box.pack(side="left", fill="both", expand=True, padx=(0, 15))
-
-        self.sandbox_canvas = tk.Canvas(sim_box, bg="#0F172A", highlightthickness=0)
-        self.sandbox_canvas.pack(fill="both", expand=True)
-        self.sandbox_canvas.bind("<Configure>", lambda e: self.select_sandbox_letter(self.sandbox_target, redraw_only=True))
-
-        # Kontrol Samping Kanan
-        ctrl_panel = tk.Frame(body_frame, bg=BG_CARD, width=380, highlightthickness=1, highlightbackground=BORDER_COL, padx=18, pady=15)
+        # Kontrol Samping Kanan (pack lebih dulu agar ukuran stabil)
+        ctrl_panel = tk.Frame(body_frame, bg=BG_CARD, width=330, highlightthickness=1, highlightbackground=BORDER_COL, padx=14, pady=12)
         ctrl_panel.pack(side="right", fill="y")
         ctrl_panel.pack_propagate(False)
 
-        tk.Label(ctrl_panel, text="PILIH HURUF ABJAD:", font=("Helvetica", 10, "bold"), fg=ACCENT_GREEN, bg=BG_CARD).pack(anchor="w")
-        tk.Label(ctrl_panel, text="Klik huruf untuk memuat konfigurasinya:", font=("Helvetica", 9), fg=TEXT_MUTED, bg=BG_CARD).pack(anchor="w", pady=(2, 6))
+        # Panel Kiri: Video Player
+        sim_box = tk.Frame(body_frame, bg="#0F172A", highlightthickness=2, highlightbackground=cur_col)
+        sim_box.pack(side="left", fill="both", expand=True, padx=(0, 14))
 
-        # Grid huruf A-Z
-        btn_grid = tk.Frame(ctrl_panel, bg=BG_CARD)
-        btn_grid.pack(fill="x", pady=4)
+        self.sandbox_video_player = VideoGifPlayer(sim_box, bg="#0F172A")
+        self.sandbox_video_player.pack(fill="both", expand=True)
 
-        row, col = 0, 0
+        # Info Box Item Terpilih (pack di bottom ctrl_panel agar tidak terpotong)
+        self.sb_info_box = tk.Frame(ctrl_panel, bg="#0F2733", highlightthickness=1, highlightbackground=cur_col, padx=10, pady=8)
+        self.sb_info_box.pack(side="bottom", fill="x", pady=(8, 0))
+
+        self.lbl_sb_title = tk.Label(self.sb_info_box, text="", font=("Segoe UI", 11, "bold"), fg=cur_col, bg="#0F2733")
+        self.lbl_sb_title.pack(anchor="w")
+        self.lbl_sb_desc = tk.Label(self.sb_info_box, text="", font=("Segoe UI", 9), fg=TEXT_MAIN, bg="#0F2733", wraplength=290, justify="left")
+        self.lbl_sb_desc.pack(anchor="w", pady=(2, 2))
+        self.lbl_sb_tips = tk.Label(self.sb_info_box, text="", font=("Segoe UI", 8, "italic"), fg=ACCENT_GOLD, bg="#0F2733", wraplength=290, justify="left")
+        self.lbl_sb_tips.pack(anchor="w")
+
         self.sandbox_target = 'A'
         self.letter_btns = {}
 
-        for char in sorted(ALL_LETTERS.keys()):
-            b = tk.Button(
-                btn_grid,
-                text=char,
-                font=("Helvetica", 9, "bold"),
-                width=3,
-                fg="#131F24" if char == 'A' else TEXT_MAIN,
-                bg=BG_CARD_LIGHT if char != 'A' else ACCENT_GREEN,
-                bd=0,
-                cursor="hand2",
-                command=lambda c=char: self.select_sandbox_letter(c)
-            )
-            b.grid(row=row, column=col, padx=2, pady=2)
-            self.letter_btns[char] = b
-            col += 1
-            if col > 6:
-                col = 0
-                row += 1
+        if self.sandbox_subject == 'abjad':
+            tk.Label(ctrl_panel, text="ABJAD BISINDO (26 VIDEO):", font=("Segoe UI", 9, "bold"), fg=cur_col, bg=BG_CARD).pack(anchor="w", pady=(0, 6))
+            btn_grid = tk.Frame(ctrl_panel, bg=BG_CARD)
+            btn_grid.pack(fill="x", pady=2)
 
-        # Info Box Huruf Terpilih
-        self.sb_info_box = tk.Frame(ctrl_panel, bg="#0F2733", highlightthickness=1, highlightbackground=ACCENT_BLUE, padx=12, pady=10)
-        self.sb_info_box.pack(fill="x", pady=10)
+            row, col = 0, 0
+            for char in sorted(ALL_LETTERS.keys()):
+                b = tk.Button(
+                    btn_grid,
+                    text=char,
+                    font=("Segoe UI", 9, "bold"),
+                    width=4,
+                    fg="#131F24" if char == 'A' else TEXT_MAIN,
+                    bg=BG_CARD_LIGHT if char != 'A' else cur_col,
+                    bd=0,
+                    pady=4,
+                    cursor="hand2",
+                    command=lambda c=char: self.select_sandbox_letter(c)
+                )
+                b.grid(row=row, column=col, padx=2, pady=2)
+                self.letter_btns[char] = b
+                col += 1
+                if col > 5:
+                    col = 0
+                    row += 1
+            self.select_sandbox_letter('A')
+        else:
+            vid_keys = [
+                k for k, v in VOCAB_DATA.items()
+                if v.get('cat') in cur_cats and duo_data.get_video_path(k)
+            ]
+            tk.Label(ctrl_panel, text=f"SUBJEK {cur_label.upper()} ({len(vid_keys)} VIDEO):", font=("Segoe UI", 9, "bold"), fg=cur_col, bg=BG_CARD).pack(anchor="w", pady=(0, 6))
 
-        self.lbl_sb_title = tk.Label(self.sb_info_box, text="Huruf A", font=("Helvetica", 12, "bold"), fg=ACCENT_BLUE, bg="#0F2733")
-        self.lbl_sb_title.pack(anchor="w")
-        self.lbl_sb_desc = tk.Label(self.sb_info_box, text=ALL_LETTERS['A']['desc'], font=("Helvetica", 9), fg=TEXT_MAIN, bg="#0F2733", wraplength=330, justify="left")
-        self.lbl_sb_desc.pack(anchor="w", pady=(4, 4))
-        self.lbl_sb_tips = tk.Label(self.sb_info_box, text=f"💡 Tips: {ALL_LETTERS['A']['tips']}", font=("Helvetica", 8, "italic"), fg=ACCENT_GOLD, bg="#0F2733", wraplength=330, justify="left")
-        self.lbl_sb_tips.pack(anchor="w")
+            list_wrap = tk.Frame(ctrl_panel, bg=BG_CARD)
+            list_wrap.pack(fill="both", expand=True)
+            v_cv = tk.Canvas(list_wrap, bg=BG_CARD, highlightthickness=0)
+            v_sb = ttk.Scrollbar(list_wrap, orient="vertical", command=v_cv.yview)
+            v_inner = tk.Frame(v_cv, bg=BG_CARD)
+            self._bind_scroll_canvas(v_cv, v_inner)
+            v_cv.configure(yscrollcommand=v_sb.set)
+            v_cv.pack(side="left", fill="both", expand=True)
+            v_sb.pack(side="right", fill="y")
 
-        self.select_sandbox_letter('A')
+            for vkey in vid_keys:
+                vinfo = VOCAB_DATA[vkey]
+                b = tk.Button(
+                    v_inner,
+                    text=f"▶  {vinfo['title']}",
+                    font=("Segoe UI", 9, "bold"),
+                    fg=TEXT_MAIN,
+                    bg=BG_CARD_LIGHT,
+                    bd=0,
+                    anchor="w",
+                    padx=10,
+                    pady=7,
+                    cursor="hand2",
+                    command=lambda k=vkey: self.select_sandbox_letter(k)
+                )
+                b.pack(fill="x", pady=2)
+                self.letter_btns[vkey] = b
+
+            if vid_keys:
+                self.select_sandbox_letter(vid_keys[0])
+
+    def _switch_sandbox_mode(self, mode):
+        if mode == 'letters':
+            mode = 'abjad'
+        elif mode == 'vocab':
+            mode = 'emosi'
+        self.sandbox_subject = mode
+        self.show_screen("sandbox")
 
     def select_sandbox_letter(self, char, redraw_only=False):
         self.sandbox_target = char
         if not redraw_only:
+            subject_colors = {
+                'abjad': ACCENT_GREEN, 'angka': '#1CB0F6', 'salam': '#FF9600',
+                'keluarga': '#CE82FF', 'aktivitas': '#FFC800', 'kuliner': '#FF4B4B',
+                'waktu': '#00CD9C', 'tempat': '#2B70C9', 'emosi': '#FF86D0', 'dialog': '#58CC02'
+            }
+            active_bg = subject_colors.get(getattr(self, 'sandbox_subject', 'abjad'), ACCENT_GREEN)
+            active_fg = self._contrast_fg(active_bg)
             for c, btn in self.letter_btns.items():
-                btn.configure(bg=ACCENT_GREEN if c == char else BG_CARD_LIGHT, fg="#131F24" if c == char else TEXT_MAIN)
+                if btn.winfo_exists():
+                    btn.configure(bg=active_bg if c == char else BG_CARD_LIGHT, fg=active_fg if c == char else TEXT_MAIN)
 
-            info = ALL_LETTERS[char]
-            self.lbl_sb_title.configure(text=f"{info['title']} ({info['category']})")
+            if char in ALL_LETTERS:
+                info = ALL_LETTERS[char]
+                self.lbl_sb_title.configure(text=f"{info['title']} ({info['category']})")
+            else:
+                info = VOCAB_DATA.get(char, {'title': char, 'desc': '-', 'tips': '-', 'cat': 'BISINDO'})
+                self.lbl_sb_title.configure(text=f"{info['title']} ({info.get('cat', 'BISINDO')})")
+
             self.lbl_sb_desc.configure(text=info['desc'])
             self.lbl_sb_tips.configure(text=f"💡 Tips: {info['tips']}")
 
-        rule = POSE_RULES.get(char, {'hands': 1, 'index': 'lurus', 'thumb': 'tekuk', 'others': 'tekuk', 'contact': 'tidak_ada'})
+        if hasattr(self, 'sandbox_video_player') and self.sandbox_video_player.winfo_exists():
+            self.sandbox_video_player.load_video(char)
 
-        def _draw():
-            if hasattr(self, 'sandbox_canvas') and self.sandbox_canvas.winfo_exists():
-                w = self.sandbox_canvas.winfo_width()
-                h = self.sandbox_canvas.winfo_height()
-                if w < 50:
-                    w = 560
-                if h < 50:
-                    h = 480
-                HandCanvasRenderer.render(self.sandbox_canvas, w, h, rule['hands'], rule['index'], rule['thumb'], rule['others'], rule['contact'], is_success=True)
-
-        if redraw_only:
-            _draw()
-        else:
-            self.root.after(50, _draw)
-
-    # 6. SCREEN: FLASHCARDS PROGRESIF
+    # 6. SCREEN: FLASHCARDS PROGRESIF (TERPISAH PER SUBJEK)
     def render_flashcards_screen(self):
         self._clear_content()
+        if not hasattr(self, 'fc_subject'):
+            self.fc_subject = 'Semua'
+
         h_frame = tk.Frame(self.content_area, bg=BG_DARK)
-        h_frame.pack(fill="x", padx=35, pady=(20, 10))
-        tk.Label(h_frame, text="🃏 Flashcards Progresif BISINDO", font=("Helvetica", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
-        tk.Label(h_frame, text="Kartu terbuka bertahap seiring stage yang telah Anda selesaikan!", font=("Helvetica", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
+        h_frame.pack(fill="x", padx=35, pady=(20, 8))
+        tk.Label(h_frame, text="🃏 Flashcards Progresif BISINDO", font=("Segoe UI", 18, "bold"), fg=TEXT_MAIN, bg=BG_DARK).pack(anchor="w")
+        tk.Label(h_frame, text="Kartu belajar per subjek dengan video peragaan asli!", font=("Segoe UI", 10), fg=TEXT_MUTED, bg=BG_DARK).pack(anchor="w")
 
-        # Tab Mode Switcher (Abjad A-Z vs Kosakata Tematik)
+        # Tab Mode Switcher (Abjad A-Z vs Kosakata per Subjek)
         tab_frame = tk.Frame(self.content_area, bg=BG_DARK)
-        tab_frame.pack(fill="x", padx=35, pady=(5, 10))
+        tab_frame.pack(fill="x", padx=35, pady=(4, 6))
 
-        btn_let = tk.Button(tab_frame, text="Abjad A-Z", font=("Helvetica", 10, "bold"), fg="#131F24" if self.fc_mode == 'letters' else TEXT_MAIN, bg=ACCENT_BLUE if self.fc_mode == 'letters' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('letters'))
+        btn_let = tk.Button(tab_frame, text="🔤 Abjad A-Z", font=("Segoe UI", 10, "bold"), fg="#131F24" if self.fc_mode == 'letters' else TEXT_MAIN, bg=ACCENT_BLUE if self.fc_mode == 'letters' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('letters'))
         btn_let.pack(side="left", padx=(0, 8))
 
-        btn_voc = tk.Button(tab_frame, text="Kosakata Tematik", font=("Helvetica", 10, "bold"), fg="#131F24" if self.fc_mode == 'vocab' else TEXT_MAIN, bg=ACCENT_PURPLE if self.fc_mode == 'vocab' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('vocab'))
+        btn_voc = tk.Button(tab_frame, text="📚 Kosakata Per Subjek", font=("Segoe UI", 10, "bold"), fg="#131F24" if self.fc_mode == 'vocab' else TEXT_MAIN, bg=ACCENT_PURPLE if self.fc_mode == 'vocab' else BG_CARD, bd=0, padx=16, pady=6, cursor="hand2", command=lambda: self.switch_fc_mode('vocab'))
         btn_voc.pack(side="left")
+
+        if self.fc_mode == 'vocab':
+            sub_row = tk.Frame(self.content_area, bg=BG_DARK)
+            sub_row.pack(fill="x", padx=35, pady=(2, 6))
+            fc_cats = ['Semua', 'Angka', 'Salam', 'Keluarga', 'Aktivitas', 'Kuliner', 'Waktu', 'Tempat', 'Transportasi', 'Emosi', 'Dialog']
+            for cat in fc_cats:
+                is_sel = (self.fc_subject == cat)
+                tk.Button(
+                    sub_row, text=cat, font=("Segoe UI", 8, "bold"),
+                    fg="#131F24" if is_sel else TEXT_MUTED,
+                    bg=ACCENT_GREEN if is_sel else BG_CARD,
+                    bd=0, padx=9, pady=4, cursor="hand2",
+                    command=lambda c=cat: self._switch_fc_subject(c)
+                ).pack(side="left", padx=2)
 
         # Container Card
         self.fc_container = tk.Frame(self.content_area, bg=BG_DARK)
         self.fc_container.pack(fill="both", expand=True, padx=35, pady=10)
         self.render_current_flashcard()
+
+    def _switch_fc_subject(self, cat):
+        self.fc_subject = cat
+        self.fc_idx = 0
+        self.fc_flipped = False
+        self.show_screen("flashcards")
 
     def switch_fc_mode(self, mode):
         self.fc_mode = mode
@@ -1605,7 +1888,11 @@ class DuoBisindoApp:
             unlocked_sorted = sorted(list(set(unlocked)))
             pool = [c for c in unlocked_sorted if c in ALL_LETTERS]
         else:
-            pool = list(VOCAB_DATA.keys())
+            subj = getattr(self, 'fc_subject', 'Semua')
+            if subj == 'Semua':
+                pool = list(VOCAB_DATA.keys())
+            else:
+                pool = [k for k, v in VOCAB_DATA.items() if v.get('cat') == subj]
 
         self.fc_pool_len = len(pool)
         if not pool:
@@ -1640,26 +1927,42 @@ class DuoBisindoApp:
             for lbl in (l1, l2, l3):
                 lbl.bind("<Button-1>", lambda e: self.flip_flashcard())
         else:
-            # SISI BELAKANG
-            l1 = tk.Label(card, text="[ SISI BELAKANG • KLIK KARTU UNTUK MEMBALIK ]", font=("Helvetica", 9), fg=ACCENT_GREEN, bg=BG_CARD, cursor="hand2")
-            l1.pack(anchor="w", pady=(5, 10))
-            l2 = tk.Label(card, text=info.get('title', key), font=("Helvetica", 22, "bold"), fg=TEXT_MAIN, bg=BG_CARD, cursor="hand2")
+            # SISI BELAKANG (Deskripsi Kiri + Video Peragaan Kanan)
+            l1 = tk.Label(card, text="[ SISI BELAKANG • KLIK TEKS UNTUK MEMBALIK ]", font=("Segoe UI", 9), fg=ACCENT_GREEN, bg=BG_CARD, cursor="hand2")
+            l1.pack(anchor="w", pady=(5, 8))
+            l2 = tk.Label(card, text=info.get('title', key), font=("Segoe UI", 22, "bold"), fg=TEXT_MAIN, bg=BG_CARD, cursor="hand2")
             l2.pack(anchor="w")
 
-            f_desc = tk.Frame(card, bg=BG_CARD, cursor="hand2")
-            f_desc.pack(fill="x", pady=10)
-            l3 = tk.Label(f_desc, text="🖐️ Deskripsi Bentuk:", font=("Helvetica", 10, "bold"), fg=ACCENT_BLUE, bg=BG_CARD, cursor="hand2")
+            fc_body = tk.Frame(card, bg=BG_CARD)
+            fc_body.pack(fill="both", expand=True, pady=(8, 0))
+
+            if duo_data.get_video_path(key):
+                fc_vid_box = tk.Frame(fc_body, bg="#0F172A", highlightthickness=2, highlightbackground=ACCENT_GREEN, width=445)
+                fc_vid_box.pack(side="right", fill="y", padx=(16, 0))
+                fc_vid_box.pack_propagate(False)
+                fc_player = VideoGifPlayer(fc_vid_box, bg="#0F172A")
+                fc_player.pack(fill="both", expand=True)
+                fc_player.load_video(key)
+
+            fc_left = tk.Frame(fc_body, bg=BG_CARD, cursor="hand2")
+            fc_left.pack(side="left", fill="both", expand=True)
+
+            f_desc = tk.Frame(fc_left, bg=BG_CARD, cursor="hand2")
+            f_desc.pack(fill="x", pady=8)
+            l3 = tk.Label(f_desc, text="🖐️ Deskripsi Bentuk:", font=("Segoe UI", 10, "bold"), fg=ACCENT_BLUE, bg=BG_CARD, cursor="hand2")
             l3.pack(anchor="w")
-            l4 = tk.Label(f_desc, text=info.get('desc', '-'), font=("Helvetica", 11), fg=TEXT_MAIN, bg=BG_CARD, wraplength=700, justify="left", cursor="hand2")
+            l4 = tk.Label(f_desc, text=info.get('desc', '-'), font=("Segoe UI", 11), fg=TEXT_MAIN, bg=BG_CARD, justify="left", cursor="hand2")
             l4.pack(anchor="w")
 
-            f_tips = tk.Frame(card, bg="#0F2733", padx=12, pady=10, highlightthickness=1, highlightbackground=ACCENT_BLUE, cursor="hand2")
+            f_tips = tk.Frame(fc_left, bg="#0F2733", padx=12, pady=10, highlightthickness=1, highlightbackground=ACCENT_BLUE, cursor="hand2")
             f_tips.pack(fill="x", pady=10)
-            l5 = tk.Label(f_tips, text="💡 Tips Kontak:", font=("Helvetica", 9, "bold"), fg=ACCENT_GOLD, bg="#0F2733", cursor="hand2")
+            l5 = tk.Label(f_tips, text="💡 Tips Kontak:", font=("Segoe UI", 9, "bold"), fg=ACCENT_GOLD, bg="#0F2733", cursor="hand2")
             l5.pack(anchor="w")
-            l6 = tk.Label(f_tips, text=info.get('tips', '-'), font=("Helvetica", 10), fg=TEXT_MAIN, bg="#0F2733", wraplength=680, justify="left", cursor="hand2")
+            l6 = tk.Label(f_tips, text=info.get('tips', '-'), font=("Segoe UI", 10), fg=TEXT_MAIN, bg="#0F2733", justify="left", cursor="hand2")
             l6.pack(anchor="w")
-            for w_item in (l1, l2, f_desc, l3, l4, f_tips, l5, l6):
+
+            fc_left.bind("<Configure>", lambda e: (l4.configure(wraplength=max(220, e.width - 20)), l6.configure(wraplength=max(200, e.width - 40))))
+            for w_item in (l1, l2, fc_left, f_desc, l3, l4, f_tips, l5, l6):
                 w_item.bind("<Button-1>", lambda e: self.flip_flashcard())
 
         # Tombol Navigasi Bawah
