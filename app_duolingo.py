@@ -453,7 +453,9 @@ class DuoBisindoApp:
             try:
                 raw = tk.PhotoImage(file=logo_path)
                 self._logo_img = raw.subsample(9, 9)
-                tk.Label(f_logo, image=self._logo_img, bg=BG_CARD).pack(side="left", padx=(0, 6))
+                self._window_icon = raw.subsample(7, 7)
+                self.root.iconphoto(True, self._window_icon)
+                tk.Label(f_logo, image=self._logo_img, bg=BG_CARD).pack(side="left", padx=(0, 8))
             except Exception:
                 pass
 
